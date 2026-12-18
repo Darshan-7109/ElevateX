@@ -1,0 +1,410 @@
+/* ═══════════════════════════════════════════════════════════════
+   EduPath SVG Chart & Prerequisite DAG Engine
+   Zero external CDN dependencies — deterministic, accessible SVG
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function colorForScore(score) {
+    if (score >= 80) return "#10b981";
+    if (score >= 62) return "#2563eb";
+    if (score >= 40) return "#f59e0b";
+    return "#ef4444";
+  }
+
+  function renderReadinessGauge(container, score, tierLabel) {
+    container.textContent = "";
+    const size = 180;
+    const cx = 90;
+    const cy = 90;
+    const r = 70;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+    const dashOffset = circ * (1 - clamped / 100);
+    const strokeColor = colorForScore(clamped);
+
+    const svg = el("svg", {
+      viewBox: `0 0 ${size} ${size}`,
+      class: "svg-chart",
+      style: "max-width:175px;margin:0 auto;",
+      role: "img",
+      "aria-label": `Placement Readiness Index ${clamped} out of 100`
+    });
+
+    svg.appendChild(el("circle", {
+      cx, cy, r, fill: "none", stroke: "#e2e8f0", "stroke-width": 14
+    }));
+
+    svg.appendChild(el("circle", {
+      cx, cy, r, fill: "none", stroke: strokeColor, "stroke-width": 14,
+      "stroke-linecap": "round",
+      "stroke-dasharray": circ.toFixed(2),
+      "stroke-dashoffset": dashOffset.toFixed(2),
+      transform: `rotate(-90 ${cx} ${cy})`
+    }));
+
+    svg.appendChild(el("text", {
+      x: cx, y: cy - 4, "text-anchor": "middle", "font-size": "32", "font-weight": "800", fill: "#0f172a"
+    }, `${clamped}`));
+
+    svg.appendChild(el("text", {
+      x: cx, y: cy + 16, "text-anchor": "middle", "font-size": "11", "font-weight": "700", fill: "#64748b"
+    }, "/ 100 PRI"));
+
+    svg.appendChild(el("text", {
+      x: cx, y: cy + 34, "text-anchor": "middle", "font-size": "10", "font-weight": "700", fill: strokeColor
+    }, tierLabel));
+
+    container.appendChild(svg);
+  }
+
+  function renderActivityChart(container, days) {
+    container.textContent = "";
+    const data = Array.isArray(days) ? days : [];
+    const w = 540;
+    const h = 195;
+    const padL = 28;
+    const padB = 28;
+    const padT = 14;
+    const chartH = h - padB - padT;
+    const maxVal = Math.max(3, ...data.map(d => d.totalActions || 0));
+
+    const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, class: "svg-chart", role: "img", "aria-label": "14-day preparation activity chart" });
+
+    // Grid lines
+    for (let i = 0; i <= 3; i++) {
+      const val = Math.round((maxVal * i) / 3);
+      const y = padT + chartH - (chartH * i) / 3;
+      svg.appendChild(el("line", { x1: padL, y1: y, x2: w - 8, y2: y, stroke: "#e2e8f0", "stroke-dasharray": "3 3" }));
+      svg.appendChild(el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", "font-size": "10", fill: "#64748b" }, val));
+    }
+
+    const colW = (w - padL - 12) / Math.max(1, data.length);
+    const barW = Math.min(22, colW * 0.62);
+
+    data.forEach((d, idx) => {
+      const x = padL + idx * colW + (colW - barW) / 2;
+      const dsaH = (d.dsaCount / maxVal) * chartH;
+      const mockH = (d.mockCount / maxVal) * chartH;
+      const aptH = (d.aptitudeCount / maxVal) * chartH;
+
+      let cursorY = padT + chartH;
+      if (d.dsaCount > 0) {
+        cursorY -= dsaH;
+        const r = el("rect", { x, y: cursorY, width: barW, height: dsaH, rx: 3, fill: "#2563eb" });
+        r.appendChild(el("title", {}, `${d.label}: ${d.dsaCount} DSA, ${d.mockCount} Mock, ${d.aptitudeCount} Aptitude`));
+        svg.appendChild(r);
+      }
+      if (d.aptitudeCount > 0) {
+        cursorY -= aptH;
+        const r = el("rect", { x, y: cursorY, width: barW, height: aptH, rx: 2, fill: "#0ea5e9" });
+        r.appendChild(el("title", {}, `${d.label}: ${d.aptitudeCount} Aptitude`));
+        svg.appendChild(r);
+      }
+      if (d.mockCount > 0) {
+        cursorY -= mockH;
+        const r = el("rect", { x, y: cursorY, width: barW, height: mockH, rx: 2, fill: "#10b981" });
+        r.appendChild(el("title", {}, `${d.label}: ${d.mockCount} Mock Interview`));
+        svg.appendChild(r);
+      }
+      if (d.totalActions === 0) {
+        svg.appendChild(el("rect", { x, y: padT + chartH - 3, width: barW, height: 3, rx: 1.5, fill: "#e2e8f0" }));
+      }
+
+      if (idx % 2 === 0 || idx === data.length - 1) {
+        svg.appendChild(el("text", {
+          x: x + barW / 2, y: h - 8, "text-anchor": "middle", "font-size": "9.5", fill: "#64748b"
+        }, d.label));
+      }
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderRubricRadar(container, rubricMap) {
+    container.textContent = "";
+    const entries = Object.entries(rubricMap || {});
+    if (entries.length < 3) {
+      container.innerHTML = `<p class="card__sub">Log a mock interview to unlock the 4-axis rubric radar.</p>`;
+      return;
+    }
+
+    const size = 250;
+    const cx = 125;
+    const cy = 115;
+    const maxR = 72;
+    const svg = el("svg", { viewBox: `0 0 ${size} ${size}`, class: "svg-chart", style: "max-width:255px;margin:0 auto;", role: "img", "aria-label": "Mock interview 4-axis rubric radar" });
+
+    // Concentric rings
+    [25, 50, 75, 100].forEach((pct) => {
+      const rr = (pct / 100) * maxR;
+      const pts = entries.map((_, i) => {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
+        return `${(cx + rr * Math.cos(ang)).toFixed(1)},${(cy + rr * Math.sin(ang)).toFixed(1)}`;
+      }).join(" ");
+      svg.appendChild(el("polygon", {
+        points: pts,
+        fill: pct === 100 ? "#f8fafc" : "none",
+        stroke: pct === 75 ? "#94a3b8" : "#e2e8f0",
+        "stroke-dasharray": pct === 75 ? "4 3" : "none",
+        "stroke-width": 1
+      }));
+    });
+
+    // Axes & labels
+    entries.forEach(([label, val], i) => {
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
+      const x2 = cx + maxR * Math.cos(ang);
+      const y2 = cy + maxR * Math.sin(ang);
+      svg.appendChild(el("line", { x1: cx, y1: cy, x2, y2, stroke: "#cbd5e1", "stroke-width": 1 }));
+
+      const lx = cx + (maxR + 24) * Math.cos(ang);
+      const ly = cy + (maxR + 18) * Math.sin(ang) + 3;
+      const anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
+      const shortLabel = label.replace("Problem Solving", "Problem Solv.").replace("CS Fundamentals", "CS Core");
+      svg.appendChild(el("text", { x: lx, y: ly, "text-anchor": anchor, "font-size": "9.5", "font-weight": "700", fill: "#334155" }, `${shortLabel} (${val}%)`));
+    });
+
+    // Student data polygon
+    const dataPts = entries.map(([, val], i) => {
+      const rr = (Math.max(5, Math.min(100, val || 0)) / 100) * maxR;
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
+      return `${(cx + rr * Math.cos(ang)).toFixed(1)},${(cy + rr * Math.sin(ang)).toFixed(1)}`;
+    }).join(" ");
+
+    svg.appendChild(el("polygon", {
+      points: dataPts,
+      fill: "rgba(37, 99, 235, 0.22)",
+      stroke: "#2563eb",
+      "stroke-width": 2.4
+    }));
+
+    entries.forEach(([, val], i) => {
+      const rr = (Math.max(5, Math.min(100, val || 0)) / 100) * maxR;
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
+      svg.appendChild(el("circle", {
+        cx: cx + rr * Math.cos(ang),
+        cy: cy + rr * Math.sin(ang),
+        r: 4,
+        fill: "#2563eb",
+        stroke: "#fff",
+        "stroke-width": 1.5
+      }));
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderMockTrendChart(container, points) {
+    container.textContent = "";
+    const data = Array.isArray(points) ? points : [];
+    if (data.length === 0) {
+      container.innerHTML = `<p class="card__sub">Log mock interviews to view your score trajectory.</p>`;
+      return;
+    }
+
+    const w = 520;
+    const h = 190;
+    const padL = 34;
+    const padR = 20;
+    const padT = 18;
+    const padB = 30;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+
+    const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, class: "svg-chart", role: "img", "aria-label": "Mock interview score trend" });
+
+    [40, 60, 75, 90, 100].forEach(val => {
+      const y = padT + ch - ((val - 20) / 80) * ch;
+      if (y >= padT && y <= padT + ch) {
+        svg.appendChild(el("line", {
+          x1: padL, y1: y, x2: w - padR, y2: y,
+          stroke: val === 75 ? "#10b981" : "#e2e8f0",
+          "stroke-dasharray": val === 75 ? "4 3" : "2 3"
+        }));
+        svg.appendChild(el("text", { x: padL - 6, y: y + 3, "text-anchor": "end", "font-size": "9.5", fill: val === 75 ? "#059669" : "#64748b" }, `${val}%`));
+      }
+    });
+
+    const coords = data.map((pt, i) => {
+      const x = data.length === 1 ? padL + cw / 2 : padL + (i * cw) / (data.length - 1);
+      const clamped = Math.max(20, Math.min(100, pt.overallScore));
+      const y = padT + ch - ((clamped - 20) / 80) * ch;
+      return { x, y, pt };
+    });
+
+    if (coords.length > 1) {
+      const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
+      svg.appendChild(el("path", { d: lineD, fill: "none", stroke: "#2563eb", "stroke-width": 2.6, "stroke-linecap": "round" }));
+    }
+
+    coords.forEach(({ x, y, pt }) => {
+      const c = el("circle", {
+        cx: x, cy: y, r: pt.verifiedByMentor ? 6 : 4.5,
+        fill: pt.verifiedByMentor ? "#f59e0b" : "#2563eb",
+        stroke: "#fff", "stroke-width": 2
+      });
+      c.appendChild(el("title", {}, `${pt.label} (${pt.roundType}): ${pt.overallScore}% ${pt.verifiedByMentor ? "[Mentor Verified]" : ""}`));
+      svg.appendChild(c);
+      svg.appendChild(el("text", { x, y: y - 9, "text-anchor": "middle", "font-size": "9.5", "font-weight": "700", fill: "#0f172a" }, `${pt.overallScore}%`));
+      svg.appendChild(el("text", { x, y: h - 9, "text-anchor": "middle", "font-size": "9.5", fill: "#64748b" }, pt.label));
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderAptitudeBarChart(container, categories) {
+    container.textContent = "";
+    const items = Array.isArray(categories) ? categories : [];
+    if (items.length === 0) {
+      container.innerHTML = `<p class="card__sub">No aptitude tests logged yet.</p>`;
+      return;
+    }
+
+    const w = 520;
+    const rowH = 38;
+    const padL = 132;
+    const padR = 52;
+    const padT = 18;
+    const h = padT + items.length * rowH + 16;
+    const barMaxW = w - padL - padR;
+
+    const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, class: "svg-chart", role: "img", "aria-label": "Aptitude category accuracy chart" });
+
+    // 75% campus OA cutoff marker
+    const cutX = padL + 0.75 * barMaxW;
+    svg.appendChild(el("line", { x1: cutX, y1: 6, x2: cutX, y2: h - 10, stroke: "#ef4444", "stroke-dasharray": "4 3", "stroke-width": 1.4 }));
+    svg.appendChild(el("text", { x: cutX + 3, y: 12, "font-size": "9", "font-weight": "700", fill: "#dc2626" }, "75% OA Cutoff"));
+
+    items.forEach((item, idx) => {
+      const y = padT + idx * rowH + 8;
+      svg.appendChild(el("text", { x: padL - 10, y: y + 13, "text-anchor": "end", "font-size": "11", "font-weight": "600", fill: "#334155" }, item.label));
+      svg.appendChild(el("rect", { x: padL, y, width: barMaxW, height: 18, rx: 6, fill: "#f1f5f9" }));
+
+      const acc = Math.max(0, Math.min(100, item.avgAccuracy || 0));
+      const fillW = (acc / 100) * barMaxW;
+      const color = item.testsCount === 0 ? "#cbd5e1" : (acc >= 75 ? "#10b981" : (acc >= 65 ? "#f59e0b" : "#ef4444"));
+      svg.appendChild(el("rect", { x: padL, y, width: Math.max(4, fillW), height: 18, rx: 6, fill: color }));
+      svg.appendChild(el("text", { x: padL + barMaxW + 8, y: y + 13, "font-size": "11", "font-weight": "700", fill: "#0f172a" }, item.testsCount ? `${acc}%` : "No tests"));
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderRoadmapDag(container, roadmap, onToggleNode) {
+    container.textContent = "";
+    if (!roadmap || !roadmap.nodes || roadmap.nodes.length === 0) {
+      container.innerHTML = `<p class="card__sub">No career roadmap nodes found. Click Generate Track to create one.</p>`;
+      return;
+    }
+
+    const nodes = [...roadmap.nodes].sort((a, b) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0));
+    const edges = roadmap.edges || [];
+    const cols = 4;
+    const nodeW = 195;
+    const nodeH = 74;
+    const gapX = 46;
+    const gapY = 48;
+    const pad = 22;
+
+    const rows = Math.ceil(nodes.length / cols);
+    const width = pad * 2 + cols * nodeW + (cols - 1) * gapX;
+    const height = pad * 2 + rows * nodeH + (rows - 1) * gapY;
+
+    const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, class: "svg-chart", role: "img", "aria-label": "Interactive prerequisite career roadmap graph" });
+
+    const defs = el("defs");
+    const marker = el("marker", { id: "dag-arrow", markerWidth: 8, markerHeight: 8, refX: 7, refY: 3.5, orient: "auto" });
+    marker.appendChild(el("polygon", { points: "0 0, 8 3.5, 0 7", fill: "#64748b" }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    const posMap = {};
+    nodes.forEach((n, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const x = pad + c * (nodeW + gapX);
+      const y = pad + r * (nodeH + gapY);
+      posMap[n.nodeId] = { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, node: n };
+    });
+
+    // Draw edges first
+    edges.forEach((edge) => {
+      const src = posMap[edge.sourceNodeId];
+      const dst = posMap[edge.targetNodeId];
+      if (!src || !dst) return;
+      const x1 = src.x + nodeW;
+      const y1 = src.cy;
+      const x2 = dst.x;
+      const y2 = dst.cy;
+      const d = (Math.abs(src.y - dst.y) < 10 && dst.x > src.x)
+        ? `M ${x1} ${y1} L ${x2 - 4} ${y2}`
+        : `M ${src.cx} ${src.y + nodeH} C ${src.cx} ${src.y + nodeH + 26}, ${dst.cx} ${dst.y - 26}, ${dst.cx} ${dst.y - 4}`;
+      svg.appendChild(el("path", {
+        d,
+        fill: "none",
+        stroke: src.node.completed && dst.node.completed ? "#10b981" : "#94a3b8",
+        "stroke-width": 2,
+        "marker-end": "url(#dag-arrow)"
+      }));
+    });
+
+    // Draw clickable nodes
+    nodes.forEach((n) => {
+      const p = posMap[n.nodeId];
+      const done = Boolean(n.completed);
+      const g = el("g", { class: "roadmap-node-btn", tabindex: "0", role: "button", "aria-pressed": String(done), "aria-label": `${n.title} (${done ? "Completed" : "Pending"})` });
+      g.appendChild(el("rect", {
+        x: p.x, y: p.y, width: nodeW, height: nodeH, rx: 10,
+        fill: done ? "#ecfdf5" : "#ffffff",
+        stroke: done ? "#10b981" : "#cbd5e1",
+        "stroke-width": done ? 2 : 1.5
+      }));
+
+      g.appendChild(el("text", {
+        x: p.x + 12, y: p.y + 20, "font-size": "10", "font-weight": "700",
+        fill: done ? "#059669" : "#2563eb"
+      }, `Sem ${n.semester || "-"} · ${done ? "✓ Completed" : "Click to Complete"}`));
+
+      const title = n.title.length > 26 ? n.title.slice(0, 24) + "…" : n.title;
+      g.appendChild(el("text", {
+        x: p.x + 12, y: p.y + 39, "font-size": "11.5", "font-weight": "700", fill: "#0f172a"
+      }, title));
+
+      const desc = (n.description || "").length > 30 ? n.description.slice(0, 28) + "…" : (n.description || "");
+      g.appendChild(el("text", {
+        x: p.x + 12, y: p.y + 56, "font-size": "9.5", fill: "#64748b"
+      }, desc));
+
+      g.addEventListener("click", () => onToggleNode && onToggleNode(n.nodeId));
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onToggleNode && onToggleNode(n.nodeId);
+        }
+      });
+
+      svg.appendChild(g);
+    });
+
+    container.appendChild(svg);
+  }
+
+  window.EduCharts = {
+    renderReadinessGauge,
+    renderActivityChart,
+    renderRubricRadar,
+    renderMockTrendChart,
+    renderAptitudeBarChart,
+    renderRoadmapDag
+  };
+})();

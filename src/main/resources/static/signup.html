@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Register for EduPath Placement Preparation & Progress Tracking Platform.">
+  <title>Sign Up · EduPath Placement OS</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; }
+    .topbar-inner { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--primary); text-decoration: none; }
+    .signup-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; }
+    .signup-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); width: 100%; max-width: 500px; padding: 2.25rem 2rem; }
+    .signup-header { text-align: center; margin-bottom: 1.5rem; }
+    .signup-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.35rem; }
+    .signup-header p { color: var(--muted); font-size: 0.88rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .form-input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 0.68rem 0.85rem; font-size: max(0.95rem, 1em); }
+    .form-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.35rem; }
+    .role-card { border: 2px solid var(--border); border-radius: 9px; padding: 0.8rem; cursor: pointer; background: var(--bg); }
+    .role-card:has(> input:checked) { border-color: var(--primary); background: #eff6ff; }
+    .role-card input { accent-color: var(--primary); margin-right: 0.4rem; }
+    .role-title { font-weight: 700; font-size: 0.86rem; }
+    .role-sub { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 0.2rem; }
+    .btn-submit { width: 100%; background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 1rem; }
+    .btn-submit:hover { background: var(--primary-dark); }
+    .alert { padding: 0.75rem 0.9rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+    .alert-error { background: #fee2e2; border: 1px solid #fecaca; color: #991b1b; }
+    .alert-success { background: #dcfce7; border: 1px solid #bbf7d0; color: #166534; }
+    footer { text-align: center; padding: 1.25rem; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">EduPath Placement OS</a>
+      <a href="/login.html" style="color:var(--primary);font-weight:700;text-decoration:none;font-size:0.86rem;">Already Registered? Log In →</a>
+    </div>
+  </header>
+
+  <main class="signup-wrapper">
+    <section class="signup-card" aria-labelledby="signup-heading">
+      <div class="signup-header">
+        <h1 id="signup-heading">Create Your Account</h1>
+        <p>Start tracking your DSA, projects, mock interviews, and aptitude progress.</p>
+      </div>
+
+      <div class="alert alert-error" id="error-alert" role="alert"></div>
+      <div class="alert alert-success" id="success-alert" role="status"></div>
+
+      <form id="signup-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="regNo"><span>College Register Number *</span><span style="color:var(--primary);font-size:0.75rem;">Unique ID</span></label>
+          <input type="text" id="regNo" name="regNo" class="form-input" required placeholder="e.g. 24CS105" autocorrect="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name *</label>
+          <input type="text" id="name" name="name" class="form-input" required placeholder="e.g. Ananya Krishnan" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">College Email *</label>
+          <input type="email" id="email" name="email" class="form-input" required placeholder="ananya@edupath.edu" autocomplete="email" autocorrect="off" autocapitalize="none">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password *</label>
+          <input type="password" id="password" name="password" class="form-input" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
+        </div>
+
+        <fieldset style="border:0;margin-bottom:0.5rem;">
+          <legend class="form-label">Select Role *</legend>
+          <div class="role-grid">
+            <label class="role-card">
+              <input type="radio" name="role" value="JUNIOR" checked>
+              <span class="role-title">Student</span>
+              <span class="role-sub">Track prep &amp; get mentored</span>
+            </label>
+            <label class="role-card">
+              <input type="radio" name="role" value="SENIOR">
+              <span class="role-title">Senior / Mentor</span>
+              <span class="role-sub">Score mocks &amp; write guides</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="btn-submit" id="btn-submit">Create Account &amp; Enter →</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>EduPath Placement Preparation &amp; Progress Tracking Platform</footer>
+
+  <script>
+    const form = document.getElementById("signup-form");
+    const submitBtn = document.getElementById("btn-submit");
+    const errorAlert = document.getElementById("error-alert");
+    const successAlert = document.getElementById("success-alert");
+
+    function showError(msg) {
+      errorAlert.textContent = msg;
+      errorAlert.style.display = "block";
+      successAlert.style.display = "none";
+    }
+
+    function showSuccess(msg) {
+      successAlert.textContent = msg;
+      successAlert.style.display = "block";
+      errorAlert.style.display = "none";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const regNo = document.getElementById("regNo").value.trim().toUpperCase();
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const role = form.querySelector('input[name="role"]:checked').value;
+
+      if (!regNo || !name || !email || password.length < 6) {
+        showError("Please fill all fields and use a password of at least 6 characters.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating Account…";
+
+      try {
+        const res = await fetch("/api/v1/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ regNo, name, email, password, role })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          const authData = data.data;
+          const user = { id: authData.userId, regNo: authData.regNo, name: authData.name, email: authData.email, role: authData.role };
+          localStorage.setItem("jwt", authData.token);
+          localStorage.setItem("user", JSON.stringify(user));
+          showSuccess(`Registered ${user.name}! Redirecting…`);
+          setTimeout(() => {
+            window.location.href = (user.role === "JUNIOR") ? "/junior.html" : "/senior.html";
+          }, 650);
+        } else {
+          showError(data.message || "Registration failed.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Create Account & Enter →";
+        }
+      } catch (_) {
+        showError("Server connection failed.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Account & Enter →";
+      }
+    });
+  </script>
+</body>
+</html>
