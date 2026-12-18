@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   EduPath SVG Chart & Prerequisite DAG Engine
+   ElevateX SVG Chart & Prerequisite DAG Engine
    Zero external CDN dependencies — deterministic, accessible SVG
    ═══════════════════════════════════════════════════════════════ */
 (function () {

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   EduPath Placement OS — Student Workspace Application Logic
+   ElevateX Placement OS — Student Workspace Application Logic
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   const TOPICS = [
@@ -899,7 +899,7 @@
       <div class="view-top">
         <div>
           <h1 class="view-heading">Personal Goal Setting &amp; Prerequisite Career Graph</h1>
-          <p class="view-subtitle">Auto-synced SMART placement goals paired with EduPath's directed prerequisite roadmap graph.</p>
+          <p class="view-subtitle">Auto-synced SMART placement goals paired with ElevateX's directed prerequisite roadmap graph.</p>
         </div>
         <button type="button" class="btn btn-primary" id="btn-add-goal">+ New Prep Goal</button>
       </div>

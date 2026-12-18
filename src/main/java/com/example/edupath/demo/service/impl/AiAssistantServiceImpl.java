@@ -25,7 +25,7 @@ public class AiAssistantServiceImpl implements AiAssistantService {
         if (lowerGoal.contains("cloud") || lowerGoal.contains("devops") || lowerGoal.contains("sde")) {
             adaptiveMilestones.add("1. Learn AWS ECS & Docker containerization (Sem " + (sem + 2) + ")");
             adaptiveMilestones.add("2. Contribute to Open Source Spring repositories (Sem " + (sem + 3) + ")");
-            adaptiveMilestones.add("3. Complete 5 mock interviews on EduPath Q&A Forum");
+            adaptiveMilestones.add("3. Complete 5 mock interviews on ElevateX Q&A Forum");
             adaptiveMilestones.add("4. Build and deploy a multi-container microservice with CI/CD pipeline");
 
             skills.addAll(List.of("Docker & Kubernetes", "AWS / GCP Core Services", "Spring Boot Microservices", "PostgreSQL / MySQL Indexing", "Kafka / RabbitMQ"));

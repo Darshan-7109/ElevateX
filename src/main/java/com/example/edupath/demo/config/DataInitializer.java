@@ -39,20 +39,20 @@ public class DataInitializer {
     ) {
         return args -> {
             if (userRepository.count() > 0) {
-                log.info("EduPath database is already initialized. Skipping seed.");
+                log.info("ElevateX database is already initialized. Skipping seed.");
                 return;
             }
 
-            log.info("Seeding EduPath Placement Preparation & Progress Tracking Platform...");
+            log.info("Seeding ElevateX Placement Preparation & Progress Tracking Platform...");
 
             String hashPass = passwordEncoder.encode("password123");
             String hashAdmin = passwordEncoder.encode("admin123");
 
-            User senior1 = userRepository.save(new User("21CS010", "Aravind R", "aravind@edupath.edu", hashPass, Role.SENIOR));
-            User senior2 = userRepository.save(new User("22CS045", "Karthik S", "karthik@edupath.edu", hashPass, Role.SENIOR));
+            User senior1 = userRepository.save(new User("21CS010", "Aravind R", "aravind@elevatex.edu", hashPass, Role.SENIOR));
+            User senior2 = userRepository.save(new User("22CS045", "Karthik S", "karthik@elevatex.edu", hashPass, Role.SENIOR));
             User alumni = userRepository.save(new User("19CS002", "Deepa M", "deepa@amazon.com", hashPass, Role.ALUMNI));
-            User junior = userRepository.save(new User("23CS101", "Vignesh K", "vignesh@edupath.edu", hashPass, Role.JUNIOR));
-            userRepository.save(new User("ADM001", "Administrator", "admin@edupath.edu", hashAdmin, Role.ADMIN));
+            User junior = userRepository.save(new User("23CS101", "Vignesh K", "vignesh@elevatex.edu", hashPass, Role.JUNIOR));
+            userRepository.save(new User("ADM001", "Administrator", "admin@elevatex.edu", hashAdmin, Role.ADMIN));
 
             AlumniProfile alumniProfile = new AlumniProfile(alumni, "Amazon", "Senior Software Development Engineer");
             alumniProfile.setAlumniId(alumni.getId());
@@ -70,7 +70,7 @@ public class DataInitializer {
             sp.setGithubUrl("https://github.com/globalrider");
             sp.setLeetcodeHandle("vignesh_dsa");
             sp.setLinkedinUrl("https://linkedin.com/in/vignesh-cse");
-            sp.setResumeUrl("https://edupath.edu/resumes/23CS101.pdf");
+            sp.setResumeUrl("https://elevatex.edu/resumes/23CS101.pdf");
             sp.setDailyStudyHoursGoal(3.5);
             sp.setBio("Pre-final year CSE student focusing on Java Spring Boot microservices, DSA problem solving, and campus placement readiness.");
             studentProfileRepository.save(sp);
@@ -195,13 +195,13 @@ public class DataInitializer {
             studentProjectRepository.saveAll(List.of(
                     new StudentProject(
                             junior,
-                            "EduPath Placement OS",
+                            "ElevateX Placement OS",
                             "Full-stack Spring Boot + JWT placement tracker with analytics engine and senior mentorship feedback loop.",
                             "Java, Spring Boot, JPA, MySQL, JavaScript",
                             "FULL_STACK",
                             "DEPLOYED",
-                            "https://github.com/globalrider/EduPath1",
-                            "https://edupath-demo.onrender.com",
+                            "https://github.com/Darshan-7109/ElevateX",
+                            "https://elevatex-demo.onrender.com",
                             "Computes live 5-pillar Placement Readiness Index across 15 relational tables",
                             true, true, true, true
                     ),
@@ -275,7 +275,7 @@ public class DataInitializer {
                     new PreparationGoal(junior, "Complete System Design Case Studies", "SKILLS", 5, 3, "modules", "MEDIUM", "MANUAL", today.plusDays(12))
             ));
 
-            log.info("EduPath placement preparation database seeded successfully!");
+            log.info("ElevateX placement preparation database seeded successfully!");
         };
     }
 }

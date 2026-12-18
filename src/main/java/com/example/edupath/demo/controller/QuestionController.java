@@ -58,7 +58,7 @@ public class QuestionController {
     ) {
         String email = (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser"))
                 ? authentication.getName()
-                : "vignesh@edupath.edu"; // Pre-seeded Junior default
+                : "vignesh@elevatex.edu"; // Pre-seeded Junior default
 
         QuestionResponse created = questionService.createQuestion(email, request);
         return new ResponseEntity<>(
@@ -76,7 +76,7 @@ public class QuestionController {
             @PathVariable Long id,
             Authentication authentication
     ) {
-        String email = (authentication != null && authentication.isAuthenticated()) ? authentication.getName() : "vignesh@edupath.edu";
+        String email = (authentication != null && authentication.isAuthenticated()) ? authentication.getName() : "vignesh@elevatex.edu";
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
@@ -96,7 +96,7 @@ public class QuestionController {
     ) {
         String email = (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser"))
                 ? authentication.getName()
-                : "aravind@edupath.edu"; // Pre-seeded Senior default
+                : "aravind@elevatex.edu"; // Pre-seeded Senior default
 
         AnswerResponse created = questionService.addAnswer(id, email, request);
         return new ResponseEntity<>(

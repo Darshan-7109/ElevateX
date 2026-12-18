@@ -49,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
         }
         String cleanRegNo = request.getRegNo().trim().toUpperCase();
         if (userRepository.existsByRegNoIgnoreCase(cleanRegNo)) {
-            throw new IllegalArgumentException("Register Number '" + cleanRegNo + "' is already registered in EduPath");
+            throw new IllegalArgumentException("Register Number '" + cleanRegNo + "' is already registered in ElevateX");
         }
 
         if (request.getEmail() == null || request.getEmail().trim().isBlank()) {

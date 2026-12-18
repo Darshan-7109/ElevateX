@@ -58,7 +58,7 @@ public class PlaybookController {
     ) {
         String email = (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser"))
                 ? authentication.getName()
-                : "aravind@edupath.edu"; // Default pre-seeded Senior in local preview
+                : "aravind@elevatex.edu"; // Default pre-seeded Senior in local preview
 
         PlaybookResponse created = playbookService.createPlaybook(email, request);
         return new ResponseEntity<>(

@@ -42,7 +42,7 @@ public class QaForumBridgeController {
     @GetMapping("/csrf")
     public Map<String, String> getCsrfToken() {
         return Map.of(
-                "token", "edupath-qa-token",
+                "token", "elevatex-qa-token",
                 "headerName", "X-CSRF-TOKEN",
                 "parameterName", "_csrf"
         );
@@ -194,7 +194,7 @@ public class QaForumBridgeController {
 
     private User getTargetUserForRole(String role) {
         if ("SENIOR".equalsIgnoreCase(role)) {
-            return userRepository.findByEmail("aravind@edupath.edu")
+            return userRepository.findByEmail("aravind@elevatex.edu")
                     .orElseGet(() -> userRepository.findAll().stream()
                             .filter(u -> u.getRole() == Role.SENIOR)
                             .findFirst()
@@ -206,7 +206,7 @@ public class QaForumBridgeController {
                             .findFirst()
                             .orElse(null));
         } else {
-            return userRepository.findByEmail("vignesh@edupath.edu")
+            return userRepository.findByEmail("vignesh@elevatex.edu")
                     .orElseGet(() -> userRepository.findAll().stream()
                             .filter(u -> u.getRole() == Role.JUNIOR)
                             .findFirst()

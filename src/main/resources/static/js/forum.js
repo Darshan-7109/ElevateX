@@ -103,10 +103,10 @@ async function apiRequest(url, options = {}) {
   });
 
   if (response.status === 401) {
-    throw new Error("Your EduPath session has expired. Open the forum again from your portal.");
+    throw new Error("Your ElevateX session has expired. Open the forum again from your portal.");
   }
   if (response.status === 403) {
-    throw new Error("Your current EduPath account does not have permission for this action.");
+    throw new Error("Your current ElevateX account does not have permission for this action.");
   }
   if (response.status === 204) return null;
 
@@ -136,20 +136,20 @@ function renderRole(user) {
   elements.roleBadge.textContent = state.previewMode
     ? `${user.role === "JUNIOR" ? "Junior" : "Senior"} preview`
     : user.role === "JUNIOR" ? "Junior Portal" : "Senior Portal";
-  elements.roleLabel.textContent = state.previewMode ? "LOCAL FORUM PREVIEW" : "EDUPATH COMMUNITY";
+  elements.roleLabel.textContent = state.previewMode ? "LOCAL FORUM PREVIEW" : "ELEVATEX COMMUNITY";
 
   if (user.role === "JUNIOR") {
     elements.juniorWorkspace.hidden = false;
     elements.seniorWorkspace.hidden = true;
     elements.pageTitle.textContent = "Ask a question";
-    elements.pageDescription.textContent = "Share your question with all EduPath Seniors.";
+    elements.pageDescription.textContent = "Share your question with all ElevateX Seniors.";
   } else if (user.role === "SENIOR") {
     elements.juniorWorkspace.hidden = true;
     elements.seniorWorkspace.hidden = false;
     elements.pageTitle.textContent = "Answer a question";
-    elements.pageDescription.textContent = "See open questions from Juniors across EduPath.";
+    elements.pageDescription.textContent = "See open questions from Juniors across ElevateX.";
   } else {
-    throw new Error("Open this forum using a Junior or Senior EduPath account.");
+    throw new Error("Open this forum using a Junior or Senior ElevateX account.");
   }
 }
 
@@ -157,7 +157,7 @@ function renderJuniorQuestions(questions) {
   if (questions.length === 0) {
     elements.juniorQuestionList.innerHTML = renderEmpty(
       "Your questions will appear here",
-      "Post a question to get advice from EduPath Seniors."
+      "Post a question to get advice from ElevateX Seniors."
     );
     return;
   }

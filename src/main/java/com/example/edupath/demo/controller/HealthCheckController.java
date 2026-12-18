@@ -18,10 +18,10 @@ public class HealthCheckController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> checkHealth() {
         Map<String, Object> statusDetails = new HashMap<>();
         statusDetails.put("status", "UP");
-        statusDetails.put("service", "EduPath Backend API");
+        statusDetails.put("service", "ElevateX Backend API");
         statusDetails.put("serverTime", LocalDateTime.now().toString());
         statusDetails.put("version", "1.0.0");
 
-        return ResponseEntity.ok(ApiResponse.success("EduPath API is running smoothly", statusDetails));
+        return ResponseEntity.ok(ApiResponse.success("ElevateX API is running smoothly", statusDetails));
     }
 }

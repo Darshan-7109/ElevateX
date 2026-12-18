@@ -1,4 +1,4 @@
-# ElevateX (Powered by EduPath Placement OS)
+# ElevateX
 
 **Prepare Smarter. Progress Measurably. Get Career-Ready.**
 
@@ -45,7 +45,7 @@ Open `http://localhost:8080` and click **Sign In** (`/login.html`) with 1-click 
 
 | Role | Register No | Email | Password | Experience |
 | :--- | :--- | :--- | :--- | :--- |
-| Student (`JUNIOR`) | `23CS101` | `vignesh@edupath.edu` | `password123` | Pre-seeded 8-module Placement OS |
-| Senior (`SENIOR`) | `21CS010` | `aravind@edupath.edu` | `password123` | Q&A queue, Mock Evaluator, Playbooks |
+| Student (`JUNIOR`) | `23CS101` | `vignesh@elevatex.edu` | `password123` | Pre-seeded 8-module Placement OS |
+| Senior (`SENIOR`) | `21CS010` | `aravind@elevatex.edu` | `password123` | Q&A queue, Mock Evaluator, Playbooks |
 | Alumni (`ALUMNI`) | `19CS002` | `deepa@amazon.com` | `password123` | Verified Amazon SDE mentor |
-| Admin (`ADMIN`) | `ADM001` | `admin@edupath.edu` | `admin123` | Full administrative access |
+| Admin (`ADMIN`) | `ADM001` | `admin@elevatex.edu` | `admin123` | Full administrative access |

@@ -37,7 +37,7 @@ class PlacementPlatformIntegrationTest {
 
     @Test
     void seededStudentAnalyticsAndDiagnosticsWorkEndToEnd() {
-        PlacementDashboardDto dash = analyticsService.buildDashboard("vignesh@edupath.edu");
+        PlacementDashboardDto dash = analyticsService.buildDashboard("vignesh@elevatex.edu");
 
         assertNotNull(dash);
         assertEquals("Vignesh K", dash.getStudentName());
@@ -57,14 +57,14 @@ class PlacementPlatformIntegrationTest {
     void fullPlacementWorkflowCrudAndCrossModuleSync() {
         // 1. Register a brand-new student and verify profile auto-initialization
         AuthResponse reg = authService.register(new AuthRequest(
-                "24CS999", "Test Student", "test999@edupath.edu", "password123", Role.JUNIOR
+                "24CS999", "Test Student", "test999@elevatex.edu", "password123", Role.JUNIOR
         ));
         assertNotNull(reg.getToken());
 
-        StudentProfileDto profile = profileService.getMyProfile("test999@edupath.edu");
+        StudentProfileDto profile = profileService.getMyProfile("test999@elevatex.edu");
         profile.setTargetRole("Backend SDE-1");
         profile.setCgpa(8.9);
-        StudentProfileDto updatedProfile = profileService.updateMyProfile("test999@edupath.edu", profile);
+        StudentProfileDto updatedProfile = profileService.updateMyProfile("test999@elevatex.edu", profile);
         assertEquals("Backend SDE-1", updatedProfile.getTargetRole());
         assertEquals(8.9, updatedProfile.getCgpa());
 
@@ -78,10 +78,10 @@ class PlacementPlatformIntegrationTest {
         pReq.setSolveTimeMinutes(40);
         pReq.setConfidenceLevel(2);
         pReq.setSolvedDate(LocalDate.now());
-        DsaProblemDto savedProblem = dsaService.logProblem("test999@edupath.edu", pReq);
+        DsaProblemDto savedProblem = dsaService.logProblem("test999@elevatex.edu", pReq);
         assertTrue(savedProblem.getNeedsRevision());
 
-        DsaProblemDto toggled = dsaService.toggleRevision("test999@edupath.edu", savedProblem.getId());
+        DsaProblemDto toggled = dsaService.toggleRevision("test999@elevatex.edu", savedProblem.getId());
         assertFalse(toggled.getNeedsRevision());
         assertEquals(ProblemStatus.SOLVED, toggled.getStatus());
 
@@ -96,7 +96,7 @@ class PlacementPlatformIntegrationTest {
         proj.setIsDeployed(true);
         proj.setHasTests(true);
         proj.setHasArchitectureDoc(true);
-        StudentProjectDto savedProj = projectSkillService.createProject("test999@edupath.edu", proj);
+        StudentProjectDto savedProj = projectSkillService.createProject("test999@elevatex.edu", proj);
         assertEquals(100, savedProj.getReadinessScore());
 
         TechnicalSkillDto skill = new TechnicalSkillDto();
@@ -104,7 +104,7 @@ class PlacementPlatformIntegrationTest {
         skill.setCategory("FRAMEWORKS");
         skill.setProficiency(85);
         skill.setTargetProficiency(90);
-        TechnicalSkillDto savedSkill = projectSkillService.createOrUpdateSkill("test999@edupath.edu", skill);
+        TechnicalSkillDto savedSkill = projectSkillService.createOrUpdateSkill("test999@elevatex.edu", skill);
         assertEquals(1, savedSkill.getProjectBackedCount());
 
         // 4. Senior mentor verified mock evaluation for student 24CS999
@@ -117,7 +117,7 @@ class PlacementPlatformIntegrationTest {
         mentorEval.setCodeQualityScore(82);
         mentorEval.setCsFundamentalsScore(78);
         mentorEval.setCommunicationScore(80);
-        MockInterviewDto savedMock = mockService.submitMentorEvaluation("aravind@edupath.edu", mentorEval);
+        MockInterviewDto savedMock = mockService.submitMentorEvaluation("aravind@elevatex.edu", mentorEval);
         assertTrue(savedMock.getVerifiedByMentor());
         assertTrue(savedMock.getOverallScore() >= 80);
 
@@ -128,7 +128,7 @@ class PlacementPlatformIntegrationTest {
         apt.setTotalQuestions(20);
         apt.setCorrectAnswers(16);
         apt.setTimeTakenMinutes(20);
-        AptitudeRecordDto savedApt = aptitudeService.logRecord("test999@edupath.edu", apt);
+        AptitudeRecordDto savedApt = aptitudeService.logRecord("test999@elevatex.edu", apt);
         assertEquals(80.0, savedApt.getAccuracyPercentage());
         assertEquals(1.0, savedApt.getQuestionsPerMinute());
 
@@ -139,29 +139,29 @@ class PlacementPlatformIntegrationTest {
         goal.setTargetValue(5);
         goal.setUnit("problems");
         goal.setAutoSyncKey("DP_SOLVED");
-        PreparationGoalDto savedGoal = goalService.createGoal("test999@edupath.edu", goal);
+        PreparationGoalDto savedGoal = goalService.createGoal("test999@elevatex.edu", goal);
         assertEquals(1, savedGoal.getCurrentValue());
         assertEquals(20, savedGoal.getProgressPct());
 
         // 7. Roadmap generation & node completion toggle
         RoadmapResponse roadmap = roadmapService.generateAiRoadmap(
-                "test999@edupath.edu",
+                "test999@elevatex.edu",
                 new GenerateRoadmapRequest("Full Stack Java Developer", "My SDE Graph", 5)
         );
         assertFalse(roadmap.getNodes().isEmpty());
         Long firstNodeId = roadmap.getNodes().get(0).getNodeId();
-        RoadmapNodeDto toggledNode = roadmapService.toggleNodeCompletion(firstNodeId, "test999@edupath.edu", false);
+        RoadmapNodeDto toggledNode = roadmapService.toggleNodeCompletion(firstNodeId, "test999@elevatex.edu", false);
         assertTrue(toggledNode.getCompleted());
 
         // 8. Re-compute dashboard after all activities
-        PlacementDashboardDto finalDash = analyticsService.buildDashboard("test999@edupath.edu");
+        PlacementDashboardDto finalDash = analyticsService.buildDashboard("test999@elevatex.edu");
         assertEquals(1, finalDash.getTotalDsaSolved());
         assertEquals(100, finalDash.getAvgProjectReadiness());
         assertEquals(80.0, finalDash.getAvgAptitudeAccuracy());
         assertTrue(finalDash.getPlacementReadinessIndex() >= 45 && finalDash.getPlacementReadinessIndex() <= 60);
         assertEquals("BUILDING_MOMENTUM", finalDash.getReadinessTier());
 
-        List<MockInterviewDto> studentMocks = mockService.listMyInterviews("test999@edupath.edu");
+        List<MockInterviewDto> studentMocks = mockService.listMyInterviews("test999@elevatex.edu");
         assertEquals(1, studentMocks.size());
     }
 
