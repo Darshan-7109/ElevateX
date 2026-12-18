@@ -87,18 +87,13 @@ public class RoadmapServiceImpl implements RoadmapService {
     @Override
     @Transactional(readOnly = true)
     public List<RoadmapResponse> getRoadmaps(String userEmail) {
-        List<Roadmap> roadmaps;
-        if (userEmail != null && !userEmail.isBlank()) {
-            Optional<User> userOpt = userRepository.findByEmail(userEmail);
-            if (userOpt.isPresent()) {
-                List<Roadmap> mine = roadmapRepository.findByUser_Id(userOpt.get().getId());
-                roadmaps = mine.isEmpty() ? roadmapRepository.findAll() : mine;
-            } else {
-                roadmaps = roadmapRepository.findAll();
-            }
-        } else {
-            roadmaps = roadmapRepository.findAll();
+        if (userEmail == null || userEmail.isBlank()) {
+            return List.of();
         }
+        User user = userRepository.findByEmailIgnoreCase(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
+
+        List<Roadmap> roadmaps = roadmapRepository.findByUser_IdOrderByRoadmapIdDesc(user.getId());
 
         return roadmaps.stream().map(r -> {
             List<RoadmapNodeDto> nodes = nodeRepository.findByRoadmap_RoadmapIdOrderBySequenceOrderAsc(r.getRoadmapId())
@@ -237,6 +232,13 @@ public class RoadmapServiceImpl implements RoadmapService {
             nodes.add(new RoadmapNode(roadmap, "Containerization with Docker", "Containerizing microservices, multi-stage builds, and Docker Compose.", 4, 4));
             nodes.add(new RoadmapNode(roadmap, "Kubernetes Cluster Orchestration", "Deployments, Services, Ingress, ConfigMaps, Helm charts.", 5, 5));
             nodes.add(new RoadmapNode(roadmap, "Infrastructure as Code (Terraform)", "Declarative cloud provisioning on AWS/GCP with Terraform.", 6, 6));
+        } else if (lowerGoal.contains("backend") || lowerGoal.contains("system")) {
+            nodes.add(new RoadmapNode(roadmap, "Core Java & Multithreading", "Concurrency, collections, JVM internals, clean OOP design.", 2, 1));
+            nodes.add(new RoadmapNode(roadmap, "Relational DB & Query Tuning", "3NF schema design, B-Tree composite indexes, ACID locks.", 3, 2));
+            nodes.add(new RoadmapNode(roadmap, "Spring Boot REST & JPA", "Layered services, Bean Validation, DTO projections, JWT auth.", 4, 3));
+            nodes.add(new RoadmapNode(roadmap, "Distributed Caching & Redis", "Cache-aside pattern, TTL eviction, rate limiters & locks.", 5, 4));
+            nodes.add(new RoadmapNode(roadmap, "Async Queues & Microservices", "Kafka/RabbitMQ event pipelines, retries, dead-letter queues.", 6, 5));
+            nodes.add(new RoadmapNode(roadmap, "HLD/LLD & Peer Mock Loops", "Consistent hashing, sharding, load balancers, timed rounds.", 7, 6));
         } else {
             // Default: Full Stack Web & Software Engineering
             nodes.add(new RoadmapNode(roadmap, "Programming & DSA Fundamentals", "Master core C/Java, pointers, arrays, lists, recursion, sorting.", 1, 1));

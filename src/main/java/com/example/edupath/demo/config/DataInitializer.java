@@ -175,6 +175,31 @@ public class DataInitializer {
                     new RoadmapEdge(savedNodes.get(5), savedNodes.get(6))
             ));
 
+            // Seed starter roadmaps for Ananya & Rohan so every student account has its own interactive graph
+            Roadmap rAnanya = roadmapRepository.save(new Roadmap(ananya, "Full Stack Java Developer", "Full Stack SDE Track"));
+            List<RoadmapNode> ananyaNodes = roadmapNodeRepository.saveAll(List.of(
+                    new RoadmapNode(rAnanya, "1. DSA Arrays, Trees & Hashing", "Master linear structures and sliding window patterns.", 4, 1),
+                    new RoadmapNode(rAnanya, "2. SQL & REST API Design", "Relational schemas, indexing, Spring Boot controllers.", 5, 2),
+                    new RoadmapNode(rAnanya, "3. Proof-Verified Projects", "Deploy full-stack projects with automated test suites.", 6, 3),
+                    new RoadmapNode(rAnanya, "4. Peer Mock Drives", "Practice coding + communication under 45-min timers.", 7, 4)
+            ));
+            roadmapEdgeRepository.saveAll(List.of(
+                    new RoadmapEdge(ananyaNodes.get(0), ananyaNodes.get(1)),
+                    new RoadmapEdge(ananyaNodes.get(1), ananyaNodes.get(2)),
+                    new RoadmapEdge(ananyaNodes.get(2), ananyaNodes.get(3))
+            ));
+
+            Roadmap rRohan = roadmapRepository.save(new Roadmap(rohan, "Cloud & DevOps Engineer", "Backend & Cloud Track"));
+            List<RoadmapNode> rohanNodes = roadmapNodeRepository.saveAll(List.of(
+                    new RoadmapNode(rRohan, "1. Linux, Networking & Git", "TCP/IP, TLS, shell scripting, CI workflows.", 5, 1),
+                    new RoadmapNode(rRohan, "2. Docker & Containers", "Multi-stage container builds and Compose.", 6, 2),
+                    new RoadmapNode(rRohan, "3. Scalable Cloud Backend", "Orchestration, health checks, observability.", 7, 3)
+            ));
+            roadmapEdgeRepository.saveAll(List.of(
+                    new RoadmapEdge(rohanNodes.get(0), rohanNodes.get(1)),
+                    new RoadmapEdge(rohanNodes.get(1), rohanNodes.get(2))
+            ));
+
             // DSA Topic Targets
             dsaTopicTargetRepository.saveAll(List.of(
                     new DsaTopicTarget(vignesh, DsaTopic.ARRAYS_STRINGS, 20),

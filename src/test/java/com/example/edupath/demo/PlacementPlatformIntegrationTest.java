@@ -154,7 +154,7 @@ class PlacementPlatformIntegrationTest {
         assertEquals(1, savedGoal.getCurrentValue());
         assertEquals(20, savedGoal.getProgressPct());
 
-        // 7. Roadmap generation & node completion toggle
+        // 7. Roadmap generation, newest-first ordering, & node completion toggle
         RoadmapResponse roadmap = roadmapService.generateAiRoadmap(
                 "test999@elevatex.edu",
                 new GenerateRoadmapRequest("Full Stack Java Developer", "My SDE Graph", 5)
@@ -163,6 +163,14 @@ class PlacementPlatformIntegrationTest {
         Long firstNodeId = roadmap.getNodes().get(0).getNodeId();
         RoadmapNodeDto toggledNode = roadmapService.toggleNodeCompletion(firstNodeId, "test999@elevatex.edu", false);
         assertTrue(toggledNode.getCompleted());
+
+        RoadmapResponse mlRoadmap = roadmapService.generateAiRoadmap(
+                "test999@elevatex.edu",
+                new GenerateRoadmapRequest("AI & Machine Learning Engineer", "Placement Graph: AI & ML", 5)
+        );
+        List<RoadmapResponse> userRoadmaps = roadmapService.getRoadmaps("test999@elevatex.edu");
+        assertEquals(2, userRoadmaps.size());
+        assertEquals(mlRoadmap.getRoadmapId(), userRoadmaps.get(0).getRoadmapId());
 
         // 8. Re-compute dashboard after all activities
         PlacementDashboardDto finalDash = analyticsService.buildDashboard("test999@elevatex.edu");

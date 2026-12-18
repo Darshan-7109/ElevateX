@@ -11,5 +11,7 @@ public interface RoadmapRepository extends JpaRepository<Roadmap, Long> {
 
     List<Roadmap> findByUser_Id(Long userId);
 
+    List<Roadmap> findByUser_IdOrderByRoadmapIdDesc(Long userId);
+
     List<Roadmap> findByGoalContainingIgnoreCaseOrTitleContainingIgnoreCase(String goal, String title);
 }

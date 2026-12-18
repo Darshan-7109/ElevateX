@@ -26,6 +26,7 @@
     aptitudes: [],
     goals: [],
     roadmaps: [],
+    activeRoadmapId: null,
     playbooks: [],
     myQuestions: [],
     publicQuestions: [],
@@ -898,8 +899,9 @@
   async function loadAndRenderGoalsView() {
     const [goals, roadmaps] = await Promise.all([api("/api/v1/goals"), api("/api/v1/roadmaps")]);
     state.goals = goals;
-    state.roadmaps = roadmaps;
-    const activeRoadmap = roadmaps[0] || null;
+    state.roadmaps = Array.isArray(roadmaps) ? roadmaps : [];
+    const activeRoadmap = state.roadmaps.find((r) => r.roadmapId === state.activeRoadmapId) || state.roadmaps[0] || null;
+    state.activeRoadmapId = activeRoadmap ? activeRoadmap.roadmapId : null;
     const nodes = activeRoadmap && activeRoadmap.nodes ? activeRoadmap.nodes : [];
     const doneNodes = nodes.filter((n) => n.completed).length;
 
@@ -951,15 +953,27 @@
         <div class="card__header">
           <div>
             <h2 class="card__title">${activeRoadmap ? esc(activeRoadmap.title) : "Career Prerequisite Graph"}</h2>
-            <p class="card__sub">Click any milestone node on the directed graph to mark completed (${doneNodes}/${nodes.length} completed)</p>
+            <p class="card__sub">Click any milestone node on the graph to toggle completed (${doneNodes}/${nodes.length} done). Switch saved tracks or generate a new track below.</p>
           </div>
           <div class="action-row">
-            <select id="roadmap-track-select" style="padding:0.42rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;">
+            ${state.roadmaps.length > 0 ? `
+              <select id="roadmap-active-select" aria-label="Switch saved career track" style="padding:0.42rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;">
+                ${state.roadmaps.map((r) => {
+                  const rn = r.nodes || [];
+                  const rd = rn.filter((n) => n.completed).length;
+                  return `<option value="${r.roadmapId}" ${activeRoadmap && r.roadmapId === activeRoadmap.roadmapId ? "selected" : ""}>Saved: ${esc(r.title)} (${rd}/${rn.length})</option>`;
+                }).join("")}
+              </select>
+            ` : ""}
+            <select id="roadmap-track-select" aria-label="Select track template to generate" style="padding:0.42rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;">
               <option value="Full Stack Java Developer">Full Stack Java SDE</option>
               <option value="AI & Machine Learning Engineer">AI / ML Engineer</option>
               <option value="Cloud & DevOps Engineer">Cloud &amp; DevOps</option>
+              <option value="Backend & System Design Engineer">Backend &amp; System Design</option>
             </select>
             <button type="button" class="btn btn-soft btn-sm" id="btn-gen-roadmap">⚡ Generate New Track</button>
+            ${activeRoadmap ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-add-milestone">+ Add Milestone</button>` : ""}
+            ${state.roadmaps.length > 1 && activeRoadmap ? `<button type="button" class="btn btn-danger-ghost btn-sm" id="btn-del-roadmap">Delete Track</button>` : ""}
           </div>
         </div>
         <div id="roadmap-dag-canvas"></div>
@@ -968,17 +982,63 @@
 
     EduCharts.renderRoadmapDag(document.getElementById("roadmap-dag-canvas"), activeRoadmap, async (nodeId) => {
       await api(`/api/v1/roadmaps/nodes/${nodeId}/toggle`, { method: "PATCH" });
-      showToast("Roadmap milestone toggled!");
+      showToast("Roadmap milestone updated!");
       loadAndRenderGoalsView();
     });
 
     document.getElementById("btn-add-goal").addEventListener("click", () => openGoalDialog());
+
+    const activeSel = document.getElementById("roadmap-active-select");
+    if (activeSel) {
+      activeSel.addEventListener("change", () => {
+        state.activeRoadmapId = Number(activeSel.value);
+        loadAndRenderGoalsView();
+      });
+    }
+
     document.getElementById("btn-gen-roadmap").addEventListener("click", async () => {
       const goal = document.getElementById("roadmap-track-select").value;
-      await api("/api/v1/roadmaps/generate", { method: "POST", body: JSON.stringify({ goal, title: "Placement Graph: " + goal }) });
-      showToast("Generated new prerequisite career roadmap!");
+      const created = await api("/api/v1/roadmaps/generate", {
+        method: "POST",
+        body: JSON.stringify({ goal, title: "Placement Graph: " + goal })
+      });
+      if (created && created.roadmapId) {
+        state.activeRoadmapId = created.roadmapId;
+      }
+      showToast(`Switched career map to "${goal}"!`);
       loadAndRenderGoalsView();
     });
+
+    const addNodeBtn = document.getElementById("btn-add-milestone");
+    if (addNodeBtn && activeRoadmap) {
+      addNodeBtn.addEventListener("click", async () => {
+        const title = window.prompt("Milestone title (e.g. Redis Caching & Rate Limiting):");
+        if (!title || !title.trim()) return;
+        const semStr = window.prompt("Target semester (1-8):", "6");
+        const sem = Math.max(1, Math.min(8, Number(semStr) || 6));
+        await api(`/api/v1/roadmaps/${activeRoadmap.roadmapId}/nodes`, {
+          method: "POST",
+          body: JSON.stringify({
+            title: title.trim(),
+            description: "Custom student milestone",
+            semester: sem,
+            sequenceOrder: nodes.length + 1
+          })
+        });
+        showToast("Milestone added to career map!");
+        loadAndRenderGoalsView();
+      });
+    }
+
+    const delTrackBtn = document.getElementById("btn-del-roadmap");
+    if (delTrackBtn && activeRoadmap) {
+      delTrackBtn.addEventListener("click", async () => {
+        await api(`/api/v1/roadmaps/${activeRoadmap.roadmapId}`, { method: "DELETE" });
+        state.activeRoadmapId = null;
+        showToast("Career track removed.");
+        loadAndRenderGoalsView();
+      });
+    }
 
     document.querySelectorAll("[data-goal-step]").forEach((b) => {
       b.addEventListener("click", async () => {

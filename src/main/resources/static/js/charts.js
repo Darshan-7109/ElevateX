@@ -133,18 +133,26 @@
   function renderRubricRadar(container, rubricMap) {
     container.textContent = "";
     const entries = Object.entries(rubricMap || {});
-    if (entries.length < 3) {
-      container.innerHTML = `<p class="card__sub">Log a mock interview to unlock the 4-axis rubric radar.</p>`;
+    const hasData = entries.length >= 3 && entries.some(([, val]) => Number(val) > 0);
+    if (!hasData) {
+      container.innerHTML = `<p class="card__sub" style="padding:1.25rem 0;text-align:center;">Log a mock interview to unlock the 4-axis rubric radar.</p>`;
       return;
     }
 
-    const size = 250;
-    const cx = 125;
-    const cy = 115;
-    const maxR = 72;
-    const svg = el("svg", { viewBox: `0 0 ${size} ${size}`, class: "svg-chart", style: "max-width:255px;margin:0 auto;", role: "img", "aria-label": "Mock interview 4-axis rubric radar" });
+    const width = 420;
+    const height = 268;
+    const cx = 210;
+    const cy = 132;
+    const maxR = 76;
+    const svg = el("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      class: "svg-chart",
+      style: "max-width:410px;margin:0 auto;",
+      role: "img",
+      "aria-label": "Mock interview 4-axis rubric radar"
+    });
 
-    // Concentric rings
+    // Concentric rings (25%, 50%, 75%, 100%)
     [25, 50, 75, 100].forEach((pct) => {
       const rr = (pct / 100) * maxR;
       const pts = entries.map((_, i) => {
@@ -154,29 +162,60 @@
       svg.appendChild(el("polygon", {
         points: pts,
         fill: pct === 100 ? "#f8fafc" : "none",
-        stroke: pct === 75 ? "#94a3b8" : "#e2e8f0",
+        stroke: pct === 75 ? "#10b981" : "#e2e8f0",
         "stroke-dasharray": pct === 75 ? "4 3" : "none",
-        "stroke-width": 1
+        "stroke-width": pct === 75 ? 1.4 : 1
       }));
+      if (pct === 50 || pct === 75 || pct === 100) {
+        svg.appendChild(el("text", {
+          x: cx + 4,
+          y: cy - rr + 9,
+          "font-size": "8.5",
+          "font-weight": "700",
+          fill: pct === 75 ? "#059669" : "#94a3b8"
+        }, `${pct}%`));
+      }
     });
 
-    // Axes & labels
-    entries.forEach(([label, val], i) => {
+    // Axes & 2-line unclipped labels inside 420x268 viewBox
+    entries.forEach(([label, rawVal], i) => {
+      const val = Math.max(0, Math.min(100, Number(rawVal) || 0));
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
-      const x2 = cx + maxR * Math.cos(ang);
-      const y2 = cy + maxR * Math.sin(ang);
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const x2 = cx + maxR * cos;
+      const y2 = cy + maxR * sin;
       svg.appendChild(el("line", { x1: cx, y1: cy, x2, y2, stroke: "#cbd5e1", "stroke-width": 1 }));
 
-      const lx = cx + (maxR + 24) * Math.cos(ang);
-      const ly = cy + (maxR + 18) * Math.sin(ang) + 3;
-      const anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
+      let lx = cx + (maxR + 14) * cos;
+      let ly = cy + (maxR + 14) * sin;
+      let anchor = "middle";
+      if (Math.abs(cos) < 0.25) {
+        anchor = "middle";
+        ly = sin < 0 ? cy - maxR - 24 : cy + maxR + 16;
+      } else if (cos > 0) {
+        anchor = "start";
+        lx = cx + maxR + 14;
+        ly = cy - 4;
+      } else {
+        anchor = "end";
+        lx = cx - maxR - 14;
+        ly = cy - 4;
+      }
+
       const shortLabel = label.replace("Problem Solving", "Problem Solv.").replace("CS Fundamentals", "CS Core");
-      svg.appendChild(el("text", { x: lx, y: ly, "text-anchor": anchor, "font-size": "9.5", "font-weight": "700", fill: "#334155" }, `${shortLabel} (${val}%)`));
+      svg.appendChild(el("text", {
+        x: lx, y: ly, "text-anchor": anchor, "font-size": "11", "font-weight": "700", fill: "#334155"
+      }, shortLabel));
+      svg.appendChild(el("text", {
+        x: lx, y: ly + 14, "text-anchor": anchor, "font-size": "11.5", "font-weight": "800",
+        fill: val >= 75 ? "#059669" : "#d97706"
+      }, `${val}%`));
     });
 
     // Student data polygon
     const dataPts = entries.map(([, val], i) => {
-      const rr = (Math.max(5, Math.min(100, val || 0)) / 100) * maxR;
+      const rr = (Math.max(4, Math.min(100, Number(val) || 0)) / 100) * maxR;
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
       return `${(cx + rr * Math.cos(ang)).toFixed(1)},${(cy + rr * Math.sin(ang)).toFixed(1)}`;
     }).join(" ");
@@ -188,20 +227,35 @@
       "stroke-width": 2.4
     }));
 
-    entries.forEach(([, val], i) => {
-      const rr = (Math.max(5, Math.min(100, val || 0)) / 100) * maxR;
+    entries.forEach(([label, rawVal], i) => {
+      const val = Math.max(0, Math.min(100, Number(rawVal) || 0));
+      const rr = (Math.max(4, val) / 100) * maxR;
       const ang = -Math.PI / 2 + (i * 2 * Math.PI) / entries.length;
-      svg.appendChild(el("circle", {
+      const dot = el("circle", {
         cx: cx + rr * Math.cos(ang),
         cy: cy + rr * Math.sin(ang),
-        r: 4,
-        fill: "#2563eb",
+        r: 4.8,
+        fill: val >= 75 ? "#2563eb" : "#f59e0b",
         stroke: "#fff",
-        "stroke-width": 1.5
-      }));
+        "stroke-width": 1.6
+      });
+      dot.appendChild(el("title", {}, `${label}: ${val}%`));
+      svg.appendChild(dot);
     });
 
     container.appendChild(svg);
+
+    // Compact numeric summary row underneath
+    const summary = document.createElement("div");
+    summary.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:0.4rem;margin-top:0.4rem;";
+    entries.forEach(([label, rawVal]) => {
+      const val = Math.max(0, Math.min(100, Number(rawVal) || 0));
+      const pill = document.createElement("span");
+      pill.className = `tag ${val >= 75 ? "tag--green" : "tag--amber"}`;
+      pill.textContent = `${label.replace("Problem Solving", "PS").replace("CS Fundamentals", "CS")}: ${val}%`;
+      summary.appendChild(pill);
+    });
+    container.appendChild(summary);
   }
 
   function renderMockTrendChart(container, points) {
