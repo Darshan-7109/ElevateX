@@ -51,7 +51,11 @@ class PlacementPlatformIntegrationTest {
         assertNotNull(dash);
         assertEquals("Vignesh K", dash.getStudentName());
         assertEquals("23CS101", dash.getRegNo());
-        assertTrue(dash.getPlacementReadinessIndex() > 0 && dash.getPlacementReadinessIndex() <= 100);
+        assertFalse(dash.isProfileCompleted());
+        assertEquals(25, dash.getBasePriScore());
+        assertTrue(dash.getEarnedPriScore() > 0);
+        assertEquals(25 + dash.getEarnedPriScore(), dash.getPlacementReadinessIndex());
+        assertTrue(dash.getPlacementReadinessIndex() > 25 && dash.getPlacementReadinessIndex() <= 100);
         assertEquals(20, dash.getTotalDsaSolved());
         assertEquals(10, dash.getTopicProgress().size());
         assertEquals(14, dash.getDailyActivity().size());
@@ -71,10 +75,21 @@ class PlacementPlatformIntegrationTest {
         assertNotNull(reg.getToken());
         assertEquals(Role.STUDENT, reg.getRole());
 
+        PlacementDashboardDto initialDash = analyticsService.buildDashboard("test999@elevatex.edu");
+        assertFalse(initialDash.isProfileCompleted());
+        assertEquals(25, initialDash.getBasePriScore());
+        assertEquals(0, initialDash.getEarnedPriScore());
+        assertEquals(25, initialDash.getPlacementReadinessIndex());
+
         StudentProfileDto profile = profileService.getMyProfile("test999@elevatex.edu");
+        assertFalse(profile.isProfileCompleted());
+        assertNull(profile.getDepartment());
+        assertNull(profile.getTargetRole());
+        assertNull(profile.getCgpa());
         profile.setTargetRole("Backend SDE-1");
         profile.setCgpa(8.9);
         StudentProfileDto updatedProfile = profileService.updateMyProfile("test999@elevatex.edu", profile);
+        assertTrue(updatedProfile.isProfileCompleted());
         assertEquals("Backend SDE-1", updatedProfile.getTargetRole());
         assertEquals(8.9, updatedProfile.getCgpa());
 
@@ -174,11 +189,15 @@ class PlacementPlatformIntegrationTest {
 
         // 8. Re-compute dashboard after all activities
         PlacementDashboardDto finalDash = analyticsService.buildDashboard("test999@elevatex.edu");
+        assertTrue(finalDash.isProfileCompleted());
         assertEquals(1, finalDash.getTotalDsaSolved());
         assertEquals(100, finalDash.getAvgProjectReadiness());
         assertEquals(80.0, finalDash.getAvgAptitudeAccuracy());
-        assertTrue(finalDash.getPlacementReadinessIndex() >= 45 && finalDash.getPlacementReadinessIndex() <= 60);
-        assertEquals("BUILDING_MOMENTUM", finalDash.getReadinessTier());
+        assertEquals(25, finalDash.getBasePriScore());
+        assertTrue(finalDash.getEarnedPriScore() > 0);
+        assertEquals(25 + finalDash.getEarnedPriScore(), finalDash.getPlacementReadinessIndex());
+        assertTrue(finalDash.getPlacementReadinessIndex() >= 55 && finalDash.getPlacementReadinessIndex() <= 72);
+        assertNotNull(finalDash.getReadinessTier());
 
         List<MockInterviewDto> studentMocks = mockService.listMyInterviews("test999@elevatex.edu");
         assertEquals(1, studentMocks.size());

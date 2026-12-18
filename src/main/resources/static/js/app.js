@@ -155,7 +155,7 @@
       }
       if (sbVal) sbVal.textContent = `${pri}%`;
       if (sbBar) sbBar.style.width = `${pri}%`;
-      if (sbStreak) sbStreak.textContent = `Streak: ${state.dashboard.currentStreakDays} day(s) · ${state.dashboard.activeDaysLast14}/14d active`;
+      if (sbStreak) sbStreak.textContent = `Base ${state.dashboard.basePriScore ?? 25} + ${state.dashboard.earnedPriScore ?? Math.max(0, pri - 25)} earned | Streak: ${state.dashboard.currentStreakDays}d`;
       if (revBadge) revBadge.textContent = state.dashboard.revisionQueueCount;
     }
   }
@@ -232,11 +232,52 @@
       { label: "Aptitude & OA Accuracy (15%)", val: d.aptitudeScore, color: "#6366f1" }
     ];
 
+    const targetSummary = d.targetRole
+      ? `Target: <strong>${esc(d.targetRole)}</strong>${d.targetCompanies ? " · " + esc(d.targetCompanies) : ""}`
+      : `Target: <strong>Not set yet</strong> — <button type="button" class="btn btn-soft btn-sm" id="btn-dash-fill-profile" style="margin-left:0.35rem;">Fill Placement Profile →</button>`;
+
+    const missingModules = [];
+    if (d.totalDsaSolved === 0) missingModules.push("DSA Problems");
+    if (d.totalProjectsCount === 0 || d.skillsCount === 0) missingModules.push("Projects & Technical Skills");
+    if (d.mockCount === 0) missingModules.push("Mock Interviews");
+    if (d.aptitudeTestsCount === 0) missingModules.push("Aptitude & OAs");
+
+    let onboardingBanner = "";
+    if (!d.profileCompleted) {
+      onboardingBanner = `
+        <article class="card" style="margin-bottom:1.25rem;border-left:4px solid var(--primary);background:#f8fbff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+            <div>
+              <h2 class="card__title" style="margin-bottom:0.2rem;">Step 1: Fill Your Student Placement Profile</h2>
+              <p class="card__sub">Complete your department, semester, CGPA, target role, and coding links first — then add your DSA, Projects &amp; Skills, Mock Interviews, and Aptitude scores.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-banner-profile">Fill Placement Profile →</button>
+          </div>
+        </article>
+      `;
+    } else if (missingModules.length > 0) {
+      onboardingBanner = `
+        <article class="card" style="margin-bottom:1.25rem;border-left:4px solid #10b981;background:#f0fdf4;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+            <div>
+              <h2 class="card__title" style="margin-bottom:0.2rem;color:#166534;">Profile Saved — Next, Fill Your Preparation Data</h2>
+              <p class="card__sub" style="color:#15803d;">To build your Readiness Index from the base <strong>25</strong> score, please fill in: <strong>${esc(missingModules.join(", "))}</strong>.</p>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-next-dsa">Log DSA →</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-next-proj">Projects &amp; Skills →</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-next-mock">Mock Interviews →</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
     mainContent.innerHTML = `
       <div class="view-top">
         <div>
           <h1 class="view-heading">Placement Analytics &amp; Readiness</h1>
-          <p class="view-subtitle">Target: <strong>${esc(d.targetRole)}</strong> · ${esc(d.targetCompanies)}</p>
+          <p class="view-subtitle">${targetSummary}</p>
         </div>
         <div class="action-row">
           <button type="button" class="btn btn-primary btn-sm" id="qa-log-dsa">+ Log DSA</button>
@@ -245,6 +286,8 @@
           <button type="button" class="btn btn-ghost btn-sm" id="qa-add-goal">+ Goal</button>
         </div>
       </div>
+
+      ${onboardingBanner}
 
       <section class="grid-kpi" aria-label="Key metrics">
         <article class="kpi-card">
@@ -275,6 +318,9 @@
             <h2 class="card__title">Placement Readiness Index</h2>
           </div>
           <div id="chart-pri-gauge"></div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:0.25rem;">
+            Base Readiness: <strong>${d.basePriScore ?? 25}</strong> + Prep Earned: <strong>+${d.earnedPriScore ?? Math.max(0, d.placementReadinessIndex - 25)}</strong> = <strong>${d.placementReadinessIndex} / 100</strong>
+          </div>
           <div style="margin-top:0.85rem;text-align:left;display:grid;gap:0.55rem;">
             ${pillars.map((p) => `
               <div>
@@ -293,7 +339,7 @@
               <h2 class="card__title">14-Day Preparation Momentum</h2>
               <p class="card__sub">Daily DSA solves (blue), Aptitude drills (sky), and Mock Interviews (green)</p>
             </div>
-            <span class="tag tag--green">🔥 ${d.currentStreakDays}-Day Streak</span>
+            <span class="tag tag--green">${d.currentStreakDays}-Day Streak</span>
           </div>
           <div id="chart-activity-14d"></div>
           <div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:0.9rem;">
@@ -334,8 +380,8 @@
                 <p class="diag-item__finding">${esc(rec.finding)}</p>
                 <p class="diag-item__action"><strong>Next Step:</strong> ${esc(rec.actionStep)}</p>
                 <div class="action-row">
-                  ${rec.matchedPlaybookId ? `<button type="button" class="btn btn-soft btn-sm" data-read-pb="${rec.matchedPlaybookId}">📘 Read: ${esc(rec.matchedPlaybookTitle)}</button>` : ""}
-                  <button type="button" class="btn btn-primary btn-sm" data-ask-diag="${idx}">💬 Ask Students Publicly</button>
+                  ${rec.matchedPlaybookId ? `<button type="button" class="btn btn-soft btn-sm" data-read-pb="${rec.matchedPlaybookId}">Read: ${esc(rec.matchedPlaybookTitle)}</button>` : ""}
+                  <button type="button" class="btn btn-primary btn-sm" data-ask-diag="${idx}">Ask Students Publicly</button>
                 </div>
               </div>
             `).join("")}
@@ -373,6 +419,17 @@
     document.getElementById("btn-open-topics").addEventListener("click", () => switchView("dsa"));
     document.getElementById("btn-open-apt").addEventListener("click", () => switchView("aptitude"));
 
+    const fillProfBtn = document.getElementById("btn-dash-fill-profile");
+    if (fillProfBtn) fillProfBtn.addEventListener("click", () => switchView("profile"));
+    const bannerProfBtn = document.getElementById("btn-banner-profile");
+    if (bannerProfBtn) bannerProfBtn.addEventListener("click", () => switchView("profile"));
+    const nextDsaBtn = document.getElementById("btn-next-dsa");
+    if (nextDsaBtn) nextDsaBtn.addEventListener("click", () => switchView("dsa"));
+    const nextProjBtn = document.getElementById("btn-next-proj");
+    if (nextProjBtn) nextProjBtn.addEventListener("click", () => switchView("projects"));
+    const nextMockBtn = document.getElementById("btn-next-mock");
+    if (nextMockBtn) nextMockBtn.addEventListener("click", () => switchView("mocks"));
+
     document.querySelectorAll("[data-read-pb]").forEach((btn) => {
       btn.addEventListener("click", () => openPlaybookModal(btn.getAttribute("data-read-pb")));
     });
@@ -407,7 +464,7 @@
         </div>
         <div class="action-row">
           <button type="button" class="btn ${f.needsRevision ? 'btn-primary' : 'btn-soft'}" id="btn-toggle-rev-filter">
-            🔁 Revision Queue (${state.dashboard.revisionQueueCount})
+            Revision Queue (${state.dashboard.revisionQueueCount})
           </button>
           <button type="button" class="btn btn-primary" id="btn-add-dsa">+ Log DSA Problem</button>
         </div>
@@ -504,7 +561,7 @@
                     <td>${p.solveTimeMinutes || 25} min · ${p.confidenceLevel || 4}/5 ★</td>
                     <td>
                       <span class="tag ${p.needsRevision ? 'tag--amber' : 'tag--green'}">
-                        ${p.needsRevision ? '🔁 Needs Revision' : esc(p.status)}
+                        ${p.needsRevision ? 'Needs Revision' : esc(p.status)}
                       </span>
                     </td>
                     <td>
@@ -630,10 +687,10 @@
                   ${(p.techStack || "").split(",").filter((s) => s.trim()).map((s) => `<span class="tag tag--slate">${esc(s.trim())}</span>`).join("")}
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.25rem;font-size:0.75rem;color:var(--muted);margin-bottom:0.75rem;">
-                  <span>${p.hasReadme ? "✅" : "⬜"} README</span>
-                  <span>${p.isDeployed ? "✅" : "⬜"} Deployed</span>
-                  <span>${p.hasTests ? "✅" : "⬜"} Tests</span>
-                  <span>${p.hasArchitectureDoc ? "✅" : "⬜"} Arch Doc</span>
+                  <span>${p.hasReadme ? "[Done]" : "[ ]"} README</span>
+                  <span>${p.isDeployed ? "[Done]" : "[ ]"} Deployed</span>
+                  <span>${p.hasTests ? "[Done]" : "[ ]"} Tests</span>
+                  <span>${p.hasArchitectureDoc ? "[Done]" : "[ ]"} Arch Doc</span>
                 </div>
               </div>
               <footer style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;border-top:1px solid var(--border);padding-top:0.65rem;">
@@ -765,7 +822,7 @@
                   <div style="font-size:0.79rem;color:var(--muted);">${esc(m.companyTarget)} · ${esc(m.roundType)} · ${esc(m.interviewDate)} · Interviewer: ${esc(m.interviewerName)}</div>
                 </div>
                 <div class="action-row">
-                  ${m.verifiedByMentor ? `<span class="tag tag--green">🤝 Peer Mock</span>` : ""}
+                  ${m.verifiedByMentor ? `<span class="tag tag--green">Peer Mock</span>` : ""}
                   <span class="tag ${m.overallScore >= 80 ? 'tag--green' : (m.overallScore >= 70 ? 'tag--blue' : 'tag--amber')}">${m.overallScore}% (${esc(m.outcome)})</span>
                   <button type="button" class="btn btn-danger-ghost btn-sm" data-del-mock="${m.id}">Delete</button>
                 </div>
@@ -926,7 +983,7 @@
               <article style="border:1px solid var(--border);border-radius:10px;padding:0.95rem;background:var(--bg);">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.35rem;">
                   <span class="tag ${g.status === 'COMPLETED' ? 'tag--green' : (g.priority === 'HIGH' ? 'tag--red' : 'tag--blue')}">${esc(g.status)} · ${esc(g.priority)}</span>
-                  <span class="tag ${isAuto ? 'tag--indigo' : 'tag--slate'}">${isAuto ? '⚡ Auto-Synced' : 'Manual'}</span>
+                  <span class="tag ${isAuto ? 'tag--indigo' : 'tag--slate'}">${isAuto ? 'Auto-Synced' : 'Manual'}</span>
                 </div>
                 <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.25rem;">${esc(g.title)}</h3>
                 <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:0.35rem;">
@@ -971,7 +1028,7 @@
               <option value="Cloud & DevOps Engineer">Cloud &amp; DevOps</option>
               <option value="Backend & System Design Engineer">Backend &amp; System Design</option>
             </select>
-            <button type="button" class="btn btn-soft btn-sm" id="btn-gen-roadmap">⚡ Generate New Track</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-gen-roadmap">Generate New Track</button>
             ${activeRoadmap ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-add-milestone">+ Add Milestone</button>` : ""}
             ${state.roadmaps.length > 1 && activeRoadmap ? `<button type="button" class="btn btn-danger-ghost btn-sm" id="btn-del-roadmap">Delete Track</button>` : ""}
           </div>
@@ -1114,7 +1171,7 @@
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.4rem;">
                         <span class="tag tag--slate">${esc(q.category)}</span>
                         <div class="action-row">
-                          <span class="tag ${answered ? 'tag--green' : 'tag--amber'}">${answered ? '✓ Reply Delivered' : '🌐 Public · Waiting for Reply'}</span>
+                          <span class="tag ${answered ? 'tag--green' : 'tag--amber'}">${answered ? 'Reply Delivered' : 'Public · Waiting for Reply'}</span>
                           ${!answered ? `<button type="button" class="btn btn-danger-ghost btn-sm" data-del-q="${q.questionId}">Delete</button>` : ""}
                         </div>
                       </div>
@@ -1242,80 +1299,122 @@
   // ═══════════════════════════════════════════════════════════════
   // 8. STUDENT PLACEMENT PROFILE VIEW
   // ═══════════════════════════════════════════════════════════════
-  async function loadAndRenderProfileView() {
+  async function loadAndRenderProfileView(showCompletionGuide) {
     const p = await api("/api/v1/profile/me");
     state.profile = p;
+
+    const showGuideBanner = Boolean(showCompletionGuide);
 
     mainContent.innerHTML = `
       <div class="view-top">
         <div>
           <h1 class="view-heading">Student Placement Profile</h1>
-          <p class="view-subtitle">Keep your academic credentials, target companies, and coding links up to date.</p>
+          <p class="view-subtitle">Fill in your academic details, target roles, and coding links yourself.</p>
         </div>
         <span class="tag tag--indigo">Reg No: ${esc(p.regNo)}</span>
       </div>
 
+      ${showGuideBanner ? `
+        <article class="card" id="profile-next-steps" role="status" style="max-width:820px;margin-bottom:1.25rem;border-left:4px solid #10b981;background:#f0fdf4;">
+          <h2 class="card__title" style="color:#166534;margin-bottom:0.35rem;">Placement Profile Saved Successfully!</h2>
+          <p style="font-size:0.88rem;color:#15803d;margin-bottom:0.85rem;">
+            Now fill in your preparation activities across <strong>DSA &amp; Topic Mastery</strong>, <strong>Projects &amp; Technical Skills</strong>, <strong>Mock Interviews</strong>, <strong>Aptitude &amp; OAs</strong>, and <strong>Personal Goals</strong> to build your Placement Readiness Index from the base score of <strong>25</strong>.
+          </p>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-sm" id="guide-go-dsa">Fill DSA Problems →</button>
+            <button type="button" class="btn btn-soft btn-sm" id="guide-go-projects">Fill Projects &amp; Skills →</button>
+            <button type="button" class="btn btn-soft btn-sm" id="guide-go-mocks">Fill Mock Interviews →</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="guide-go-aptitude">Fill Aptitude &amp; OAs →</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="guide-go-dash">Back to Dashboard</button>
+          </div>
+        </article>
+      ` : ""}
+
       <article class="card" style="max-width:820px;">
         <form id="form-profile" novalidate>
           <div class="form-row-2">
-            <div class="field"><label for="prof-name">Full Name *</label><input id="prof-name" required value="${esc(p.name)}"></div>
-            <div class="field"><label for="prof-dept">Department</label><input id="prof-dept" value="${esc(p.department || "")}"></div>
+            <div class="field"><label for="prof-name">Full Name *</label><input id="prof-name" required value="${esc(p.name || "")}" placeholder="Enter your full name"></div>
+            <div class="field"><label for="prof-dept">Department</label><input id="prof-dept" value="${esc(p.department || "")}" placeholder="e.g. Computer Science &amp; Engineering"></div>
           </div>
           <div class="form-row-3">
-            <div class="field"><label for="prof-sem">Current Semester (1–8)</label><input type="number" id="prof-sem" min="1" max="8" value="${p.currentSemester || 6}"></div>
-            <div class="field"><label for="prof-grad">Graduation Year</label><input type="number" id="prof-grad" min="2020" max="2035" value="${p.graduationYear || 2027}"></div>
-            <div class="field"><label for="prof-cgpa">CGPA (0–10)</label><input type="number" id="prof-cgpa" step="0.01" min="0" max="10" value="${p.cgpa ?? 8.5}"></div>
+            <div class="field"><label for="prof-sem">Current Semester (1–8)</label><input type="number" id="prof-sem" min="1" max="8" value="${p.currentSemester ?? ""}" placeholder="e.g. 6"></div>
+            <div class="field"><label for="prof-grad">Graduation Year</label><input type="number" id="prof-grad" min="2020" max="2035" value="${p.graduationYear ?? ""}" placeholder="e.g. 2027"></div>
+            <div class="field"><label for="prof-cgpa">CGPA (0–10)</label><input type="number" id="prof-cgpa" step="0.01" min="0" max="10" value="${p.cgpa ?? ""}" placeholder="e.g. 8.50"></div>
           </div>
           <div class="form-row-2">
-            <div class="field"><label for="prof-role">Target Role</label><input id="prof-role" value="${esc(p.targetRole || "")}"></div>
-            <div class="field"><label for="prof-companies">Target Companies</label><input id="prof-companies" value="${esc(p.targetCompanies || "")}"></div>
+            <div class="field"><label for="prof-role">Target Role</label><input id="prof-role" value="${esc(p.targetRole || "")}" placeholder="e.g. SDE-1 / Backend Engineer"></div>
+            <div class="field"><label for="prof-companies">Target Companies</label><input id="prof-companies" value="${esc(p.targetCompanies || "")}" placeholder="e.g. Amazon, Zoho, Microsoft"></div>
           </div>
           <div class="form-row-2">
-            <div class="field"><label for="prof-lang">Preferred Coding Language</label><input id="prof-lang" value="${esc(p.preferredLanguage || "Java")}"></div>
-            <div class="field"><label for="prof-hours">Daily Study Goal (hours)</label><input type="number" step="0.5" min="0.5" max="16" id="prof-hours" value="${p.dailyStudyHoursGoal ?? 3.0}"></div>
+            <div class="field"><label for="prof-lang">Preferred Coding Language</label><input id="prof-lang" value="${esc(p.preferredLanguage || "")}" placeholder="e.g. Java / Python / C++"></div>
+            <div class="field"><label for="prof-hours">Daily Study Goal (hours)</label><input type="number" step="0.5" min="0.5" max="16" id="prof-hours" value="${p.dailyStudyHoursGoal ?? ""}" placeholder="e.g. 3.0"></div>
           </div>
           <div class="form-row-2">
-            <div class="field"><label for="prof-github">GitHub URL</label><input type="url" id="prof-github" value="${esc(p.githubUrl || "")}"></div>
-            <div class="field"><label for="prof-lc">LeetCode Handle</label><input id="prof-lc" value="${esc(p.leetcodeHandle || "")}"></div>
+            <div class="field"><label for="prof-github">GitHub URL</label><input type="url" id="prof-github" value="${esc(p.githubUrl || "")}" placeholder="https://github.com/username"></div>
+            <div class="field"><label for="prof-lc">LeetCode Handle</label><input id="prof-lc" value="${esc(p.leetcodeHandle || "")}" placeholder="your_leetcode_handle"></div>
           </div>
           <div class="form-row-2">
-            <div class="field"><label for="prof-li">LinkedIn URL</label><input type="url" id="prof-li" value="${esc(p.linkedinUrl || "")}"></div>
-            <div class="field"><label for="prof-res">Resume URL</label><input type="url" id="prof-res" value="${esc(p.resumeUrl || "")}"></div>
+            <div class="field"><label for="prof-li">LinkedIn URL</label><input type="url" id="prof-li" value="${esc(p.linkedinUrl || "")}" placeholder="https://linkedin.com/in/username"></div>
+            <div class="field"><label for="prof-res">Resume URL</label><input type="url" id="prof-res" value="${esc(p.resumeUrl || "")}" placeholder="https://..."></div>
           </div>
           <div class="field">
             <label for="prof-bio">Placement Summary / Bio</label>
-            <textarea id="prof-bio" rows="3">${esc(p.bio || "")}</textarea>
+            <textarea id="prof-bio" rows="3" placeholder="Summarize your technical focus and placement goals...">${esc(p.bio || "")}</textarea>
           </div>
           <button type="submit" class="btn btn-primary">Save Placement Profile</button>
         </form>
       </article>
     `;
 
+    if (showGuideBanner) {
+      document.getElementById("guide-go-dsa").addEventListener("click", () => switchView("dsa"));
+      document.getElementById("guide-go-projects").addEventListener("click", () => switchView("projects"));
+      document.getElementById("guide-go-mocks").addEventListener("click", () => switchView("mocks"));
+      document.getElementById("guide-go-aptitude").addEventListener("click", () => switchView("aptitude"));
+      document.getElementById("guide-go-dash").addEventListener("click", () => switchView("dashboard"));
+    }
+
+    const numOrNull = (id) => {
+      const v = document.getElementById(id).value.trim();
+      return v === "" ? null : Number(v);
+    };
+
     document.getElementById("form-profile").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const nameVal = document.getElementById("prof-name").value.trim();
+      if (!nameVal) {
+        document.getElementById("prof-name").focus();
+        showToast("Please enter your full name.");
+        return;
+      }
       const payload = {
-        name: document.getElementById("prof-name").value.trim(),
+        name: nameVal,
         department: document.getElementById("prof-dept").value.trim(),
-        currentSemester: Number(document.getElementById("prof-sem").value),
-        graduationYear: Number(document.getElementById("prof-grad").value),
-        cgpa: Number(document.getElementById("prof-cgpa").value),
+        currentSemester: numOrNull("prof-sem"),
+        graduationYear: numOrNull("prof-grad"),
+        cgpa: numOrNull("prof-cgpa"),
         targetRole: document.getElementById("prof-role").value.trim(),
         targetCompanies: document.getElementById("prof-companies").value.trim(),
         preferredLanguage: document.getElementById("prof-lang").value.trim(),
-        dailyStudyHoursGoal: Number(document.getElementById("prof-hours").value),
+        dailyStudyHoursGoal: numOrNull("prof-hours"),
         githubUrl: document.getElementById("prof-github").value.trim(),
         leetcodeHandle: document.getElementById("prof-lc").value.trim(),
         linkedinUrl: document.getElementById("prof-li").value.trim(),
         resumeUrl: document.getElementById("prof-res").value.trim(),
         bio: document.getElementById("prof-bio").value.trim()
       };
-      const updated = await api("/api/v1/profile/me", { method: "PUT", body: JSON.stringify(payload) });
-      if (state.user && updated.name) {
-        state.user.name = updated.name;
-        localStorage.setItem("user", JSON.stringify(state.user));
+      try {
+        const updated = await api("/api/v1/profile/me", { method: "PUT", body: JSON.stringify(payload) });
+        if (state.user && updated.name) {
+          state.user.name = updated.name;
+          localStorage.setItem("user", JSON.stringify(state.user));
+        }
+        await refreshDashboard();
+        showToast("Profile saved! Now fill in your DSA, Projects & Skills, Mock Interviews, and Aptitude data.");
+        await loadAndRenderProfileView(true);
+      } catch (err) {
+        showToast(err.message);
       }
-      await refreshDashboard();
-      showToast("Placement profile saved!");
     });
   }
 

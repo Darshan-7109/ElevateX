@@ -43,21 +43,27 @@ public class StudentProfileService {
         StudentProfile profile = profileRepository.findById(user.getId())
                 .orElseGet(() -> new StudentProfile(user));
 
-        if (dto.getDepartment() != null) profile.setDepartment(dto.getDepartment().trim());
-        if (dto.getCurrentSemester() != null) profile.setCurrentSemester(dto.getCurrentSemester());
-        if (dto.getGraduationYear() != null) profile.setGraduationYear(dto.getGraduationYear());
-        if (dto.getCgpa() != null) profile.setCgpa(dto.getCgpa());
-        if (dto.getTargetRole() != null) profile.setTargetRole(dto.getTargetRole().trim());
-        if (dto.getTargetCompanies() != null) profile.setTargetCompanies(dto.getTargetCompanies().trim());
-        if (dto.getPreferredLanguage() != null) profile.setPreferredLanguage(dto.getPreferredLanguage().trim());
-        if (dto.getGithubUrl() != null) profile.setGithubUrl(dto.getGithubUrl().trim());
-        if (dto.getLeetcodeHandle() != null) profile.setLeetcodeHandle(dto.getLeetcodeHandle().trim());
-        if (dto.getLinkedinUrl() != null) profile.setLinkedinUrl(dto.getLinkedinUrl().trim());
-        if (dto.getResumeUrl() != null) profile.setResumeUrl(dto.getResumeUrl().trim());
-        if (dto.getDailyStudyHoursGoal() != null) profile.setDailyStudyHoursGoal(dto.getDailyStudyHoursGoal());
-        if (dto.getBio() != null) profile.setBio(dto.getBio().trim());
+        profile.setDepartment(blankToNull(dto.getDepartment()));
+        profile.setCurrentSemester(dto.getCurrentSemester());
+        profile.setGraduationYear(dto.getGraduationYear());
+        profile.setCgpa(dto.getCgpa());
+        profile.setTargetRole(blankToNull(dto.getTargetRole()));
+        profile.setTargetCompanies(blankToNull(dto.getTargetCompanies()));
+        profile.setPreferredLanguage(blankToNull(dto.getPreferredLanguage()));
+        profile.setGithubUrl(blankToNull(dto.getGithubUrl()));
+        profile.setLeetcodeHandle(blankToNull(dto.getLeetcodeHandle()));
+        profile.setLinkedinUrl(blankToNull(dto.getLinkedinUrl()));
+        profile.setResumeUrl(blankToNull(dto.getResumeUrl()));
+        profile.setDailyStudyHoursGoal(dto.getDailyStudyHoursGoal());
+        profile.setBio(blankToNull(dto.getBio()));
 
         StudentProfile saved = profileRepository.save(profile);
         return StudentProfileDto.fromEntities(user, saved);
+    }
+
+    private String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

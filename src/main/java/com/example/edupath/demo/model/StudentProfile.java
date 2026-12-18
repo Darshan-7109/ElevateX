@@ -27,34 +27,34 @@ public class StudentProfile implements Persistable<Long> {
 
     @Size(max = 120)
     @Column(name = "department", length = 120)
-    private String department = "Computer Science & Engineering";
+    private String department;
 
     @Min(1)
     @Max(8)
     @Column(name = "current_semester")
-    private Integer currentSemester = 5;
+    private Integer currentSemester;
 
     @Min(2020)
     @Max(2035)
     @Column(name = "graduation_year")
-    private Integer graduationYear = 2027;
+    private Integer graduationYear;
 
     @DecimalMin("0.0")
     @DecimalMax("10.0")
     @Column(name = "cgpa")
-    private Double cgpa = 8.5;
+    private Double cgpa;
 
     @Size(max = 120)
     @Column(name = "target_role", length = 120)
-    private String targetRole = "Software Development Engineer (SDE-1)";
+    private String targetRole;
 
     @Size(max = 250)
     @Column(name = "target_companies", length = 250)
-    private String targetCompanies = "Amazon, Zoho, Microsoft";
+    private String targetCompanies;
 
     @Size(max = 60)
     @Column(name = "preferred_language", length = 60)
-    private String preferredLanguage = "Java";
+    private String preferredLanguage;
 
     @Size(max = 255)
     @Column(name = "github_url", length = 255)
@@ -75,7 +75,7 @@ public class StudentProfile implements Persistable<Long> {
     @DecimalMin("0.5")
     @DecimalMax("16.0")
     @Column(name = "daily_study_hours_goal")
-    private Double dailyStudyHoursGoal = 3.0;
+    private Double dailyStudyHoursGoal;
 
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;

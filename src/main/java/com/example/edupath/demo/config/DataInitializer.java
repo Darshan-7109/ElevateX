@@ -52,43 +52,12 @@ public class DataInitializer {
             User ananya = userRepository.save(new User("23CS102", "Ananya R", "ananya@elevatex.edu", hashPass, Role.STUDENT));
             User rohan = userRepository.save(new User("23CS103", "Rohan M", "rohan@elevatex.edu", hashPass, Role.STUDENT));
 
-            // Student Placement Profiles
-            StudentProfile sp = new StudentProfile(vignesh);
-            sp.setDepartment("Computer Science & Engineering");
-            sp.setCurrentSemester(6);
-            sp.setGraduationYear(2027);
-            sp.setCgpa(8.72);
-            sp.setTargetRole("SDE-1 / Backend Engineer");
-            sp.setTargetCompanies("Amazon, Zoho, Microsoft, Atlassian");
-            sp.setPreferredLanguage("Java");
-            sp.setGithubUrl("https://github.com/globalrider");
-            sp.setLeetcodeHandle("vignesh_dsa");
-            sp.setLinkedinUrl("https://linkedin.com/in/vignesh-cse");
-            sp.setResumeUrl("https://elevatex.edu/resumes/23CS101.pdf");
-            sp.setDailyStudyHoursGoal(3.5);
-            sp.setBio("Pre-final year CSE student focusing on Java Spring Boot microservices, DSA problem solving, and campus placement readiness.");
-
-            StudentProfile spAnanya = new StudentProfile(ananya);
-            spAnanya.setDepartment("Computer Science & Engineering");
-            spAnanya.setCurrentSemester(6);
-            spAnanya.setGraduationYear(2027);
-            spAnanya.setCgpa(8.95);
-            spAnanya.setTargetRole("Full Stack SDE");
-            spAnanya.setTargetCompanies("Atlassian, Flipkart, Zoho");
-            spAnanya.setPreferredLanguage("Java");
-            spAnanya.setDailyStudyHoursGoal(3.0);
-
-            StudentProfile spRohan = new StudentProfile(rohan);
-            spRohan.setDepartment("Information Technology");
-            spRohan.setCurrentSemester(7);
-            spRohan.setGraduationYear(2026);
-            spRohan.setCgpa(8.55);
-            spRohan.setTargetRole("Backend & Cloud Engineer");
-            spRohan.setTargetCompanies("Amazon, Microsoft, Freshworks");
-            spRohan.setPreferredLanguage("Python");
-            spRohan.setDailyStudyHoursGoal(4.0);
-
-            studentProfileRepository.saveAll(List.of(sp, spAnanya, spRohan));
+            // Empty Student Placement Profiles so each student fills in their own profile details
+            studentProfileRepository.saveAll(List.of(
+                    new StudentProfile(vignesh),
+                    new StudentProfile(ananya),
+                    new StudentProfile(rohan)
+            ));
 
             // Peer Student Preparation Guides
             PlaybookPost post1 = new PlaybookPost(

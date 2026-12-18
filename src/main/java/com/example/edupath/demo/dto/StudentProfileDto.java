@@ -59,6 +59,7 @@ public class StudentProfileDto {
     private Double dailyStudyHoursGoal;
 
     private String bio;
+    private boolean profileCompleted;
     private LocalDateTime updatedAt;
 
     public StudentProfileDto() {
@@ -85,9 +86,18 @@ public class StudentProfileDto {
             dto.setResumeUrl(profile.getResumeUrl());
             dto.setDailyStudyHoursGoal(profile.getDailyStudyHoursGoal());
             dto.setBio(profile.getBio());
+            dto.setProfileCompleted(hasFilledProfile(profile));
             dto.setUpdatedAt(profile.getUpdatedAt());
         }
         return dto;
+    }
+
+    public static boolean hasFilledProfile(StudentProfile p) {
+        if (p == null) return false;
+        return (p.getDepartment() != null && !p.getDepartment().isBlank())
+                || p.getCurrentSemester() != null
+                || p.getCgpa() != null
+                || (p.getTargetRole() != null && !p.getTargetRole().isBlank());
     }
 
     public Long getUserId() { return userId; }
@@ -126,6 +136,8 @@ public class StudentProfileDto {
     public void setDailyStudyHoursGoal(Double dailyStudyHoursGoal) { this.dailyStudyHoursGoal = dailyStudyHoursGoal; }
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
+    public boolean isProfileCompleted() { return profileCompleted; }
+    public void setProfileCompleted(boolean profileCompleted) { this.profileCompleted = profileCompleted; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

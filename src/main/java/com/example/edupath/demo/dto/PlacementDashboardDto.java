@@ -9,7 +9,10 @@ public class PlacementDashboardDto {
     private String regNo;
     private String targetRole;
     private String targetCompanies;
+    private boolean profileCompleted;
 
+    private int basePriScore;
+    private int earnedPriScore;
     private int placementReadinessIndex;
     private String readinessTier;
 
@@ -28,11 +31,13 @@ public class PlacementDashboardDto {
     private int activeDaysLast14;
 
     private int avgMockScore;
+    private int mockCount;
     private int mockTrendDelta;
     private Map<String, Integer> mockRubricAverages;
 
     private double avgAptitudeAccuracy;
     private double avgAptitudeQpm;
+    private int aptitudeTestsCount;
 
     private int totalProjectsCount;
     private int completedProjectsCount;
@@ -183,6 +188,12 @@ public class PlacementDashboardDto {
     public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
     public String getTargetCompanies() { return targetCompanies; }
     public void setTargetCompanies(String targetCompanies) { this.targetCompanies = targetCompanies; }
+    public boolean isProfileCompleted() { return profileCompleted; }
+    public void setProfileCompleted(boolean profileCompleted) { this.profileCompleted = profileCompleted; }
+    public int getBasePriScore() { return basePriScore; }
+    public void setBasePriScore(int basePriScore) { this.basePriScore = basePriScore; }
+    public int getEarnedPriScore() { return earnedPriScore; }
+    public void setEarnedPriScore(int earnedPriScore) { this.earnedPriScore = earnedPriScore; }
     public int getPlacementReadinessIndex() { return placementReadinessIndex; }
     public void setPlacementReadinessIndex(int placementReadinessIndex) { this.placementReadinessIndex = placementReadinessIndex; }
     public String getReadinessTier() { return readinessTier; }
@@ -213,6 +224,8 @@ public class PlacementDashboardDto {
     public void setActiveDaysLast14(int activeDaysLast14) { this.activeDaysLast14 = activeDaysLast14; }
     public int getAvgMockScore() { return avgMockScore; }
     public void setAvgMockScore(int avgMockScore) { this.avgMockScore = avgMockScore; }
+    public int getMockCount() { return mockCount; }
+    public void setMockCount(int mockCount) { this.mockCount = mockCount; }
     public int getMockTrendDelta() { return mockTrendDelta; }
     public void setMockTrendDelta(int mockTrendDelta) { this.mockTrendDelta = mockTrendDelta; }
     public Map<String, Integer> getMockRubricAverages() { return mockRubricAverages; }
@@ -221,6 +234,8 @@ public class PlacementDashboardDto {
     public void setAvgAptitudeAccuracy(double avgAptitudeAccuracy) { this.avgAptitudeAccuracy = avgAptitudeAccuracy; }
     public double getAvgAptitudeQpm() { return avgAptitudeQpm; }
     public void setAvgAptitudeQpm(double avgAptitudeQpm) { this.avgAptitudeQpm = avgAptitudeQpm; }
+    public int getAptitudeTestsCount() { return aptitudeTestsCount; }
+    public void setAptitudeTestsCount(int aptitudeTestsCount) { this.aptitudeTestsCount = aptitudeTestsCount; }
     public int getTotalProjectsCount() { return totalProjectsCount; }
     public void setTotalProjectsCount(int totalProjectsCount) { this.totalProjectsCount = totalProjectsCount; }
     public int getCompletedProjectsCount() { return completedProjectsCount; }

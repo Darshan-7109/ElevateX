@@ -2,6 +2,7 @@ package com.example.edupath.demo.service;
 
 import com.example.edupath.demo.dto.DsaTopicProgressDto;
 import com.example.edupath.demo.dto.PlacementDashboardDto;
+import com.example.edupath.demo.dto.StudentProfileDto;
 import com.example.edupath.demo.dto.PlacementDashboardDto.CategoryMetricDto;
 import com.example.edupath.demo.dto.PlacementDashboardDto.DailyActivityDto;
 import com.example.edupath.demo.dto.PlacementDashboardDto.MockTrendPointDto;
@@ -75,8 +76,9 @@ public class PlacementAnalyticsService {
         PlacementDashboardDto dto = new PlacementDashboardDto();
         dto.setStudentName(user.getName());
         dto.setRegNo(user.getRegNo());
-        dto.setTargetRole(profile != null && profile.getTargetRole() != null ? profile.getTargetRole() : "Software Engineer");
-        dto.setTargetCompanies(profile != null && profile.getTargetCompanies() != null ? profile.getTargetCompanies() : "Product & Tech");
+        dto.setProfileCompleted(StudentProfileDto.hasFilledProfile(profile));
+        dto.setTargetRole(profile != null && profile.getTargetRole() != null && !profile.getTargetRole().isBlank() ? profile.getTargetRole() : "");
+        dto.setTargetCompanies(profile != null && profile.getTargetCompanies() != null && !profile.getTargetCompanies().isBlank() ? profile.getTargetCompanies() : "");
 
         // 1. DSA Summary
         int solvedTotal = 0, easy = 0, med = 0, hard = 0, revisionCount = 0;
@@ -115,6 +117,7 @@ public class PlacementAnalyticsService {
         int avgMock = mocks.isEmpty() ? 0 :
                 (int) Math.round(mocks.stream().mapToInt(MockInterview::getOverallScore).average().orElse(0));
         dto.setAvgMockScore(avgMock);
+        dto.setMockCount(mocks.size());
 
         List<MockInterview> chronologicalMocks = new ArrayList<>(mocks);
         chronologicalMocks.sort(Comparator.comparing(MockInterview::getInterviewDate));
@@ -150,6 +153,7 @@ public class PlacementAnalyticsService {
                 Math.round(aptitudes.stream().mapToDouble(AptitudeRecord::getQuestionsPerMinute).average().orElse(0.0) * 100.0) / 100.0;
         dto.setAvgAptitudeAccuracy(avgAptAcc);
         dto.setAvgAptitudeQpm(avgAptQpm);
+        dto.setAptitudeTestsCount(aptitudes.size());
         dto.setAptitudeByCategory(buildAptitudeCategoryMetrics(aptitudes));
 
         // 6. Goals
@@ -167,18 +171,23 @@ public class PlacementAnalyticsService {
         int mockComp = mocks.isEmpty() ? 0 : Math.min(100, avgMock);
         int aptComp = aptitudes.isEmpty() ? 0 : (int) Math.min(100, Math.round(avgAptAcc));
 
-        int pri = (int) Math.round(
+        final int basePri = 25;
+        double weightedScore =
                 dsaComp * 0.30 +
                 breadthComp * 0.15 +
                 projectComp * 0.20 +
                 mockComp * 0.20 +
-                aptComp * 0.15
-        );
+                aptComp * 0.15;
+        int earnedPri = (int) Math.round((weightedScore / 100.0) * 75.0);
+        int pri = Math.min(100, basePri + earnedPri);
+
         dto.setDsaComponentScore(dsaComp);
         dto.setTopicBreadthScore(breadthComp);
         dto.setProjectSkillsScore(projectComp);
         dto.setMockInterviewScore(mockComp);
         dto.setAptitudeScore(aptComp);
+        dto.setBasePriScore(basePri);
+        dto.setEarnedPriScore(pri - basePri);
         dto.setPlacementReadinessIndex(pri);
         dto.setReadinessTier(pri >= 80 ? "PLACEMENT_READY"
                 : (pri >= 62 ? "COMPETITIVE"
