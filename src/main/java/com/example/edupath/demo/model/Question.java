@@ -35,6 +35,15 @@ public class Question {
     @Column(name = "category", length = 40)
     private String category; // Academics / Internships / Higher Studies / Placement
 
+    @Column(name = "is_public", nullable = false)
+    private Boolean isPublic = true;
+
+    @Column(name = "status", nullable = false, length = 20)
+    private String status = "OPEN"; // OPEN, ANSWERED
+
+    @Column(name = "answered_at")
+    private LocalDateTime answeredAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -50,12 +59,20 @@ public class Question {
         this.title = title;
         this.questionBody = questionBody;
         this.category = category;
+        this.isPublic = true;
+        this.status = "OPEN";
     }
 
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
+        }
+        if (this.isPublic == null) {
+            this.isPublic = true;
+        }
+        if (this.status == null || this.status.isBlank()) {
+            this.status = "OPEN";
         }
     }
 
@@ -97,6 +114,30 @@ public class Question {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public Boolean getIsPublic() {
+        return isPublic;
+    }
+
+    public void setIsPublic(Boolean isPublic) {
+        this.isPublic = isPublic;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getAnsweredAt() {
+        return answeredAt;
+    }
+
+    public void setAnsweredAt(LocalDateTime answeredAt) {
+        this.answeredAt = answeredAt;
     }
 
     public LocalDateTime getCreatedAt() {

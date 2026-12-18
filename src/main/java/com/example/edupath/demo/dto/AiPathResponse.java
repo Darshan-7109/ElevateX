@@ -9,19 +9,19 @@ public class AiPathResponse {
     private Integer currentSemester;
     private List<String> adaptiveMilestones;
     private List<String> recommendedRoadmapSkills;
-    private String seniorMentorAdvice;
+    private String studyAdvice;
     private LocalDateTime generatedAt;
 
     public AiPathResponse() {
         this.generatedAt = LocalDateTime.now();
     }
 
-    public AiPathResponse(String goal, Integer currentSemester, List<String> adaptiveMilestones, List<String> recommendedRoadmapSkills, String seniorMentorAdvice) {
+    public AiPathResponse(String goal, Integer currentSemester, List<String> adaptiveMilestones, List<String> recommendedRoadmapSkills, String studyAdvice) {
         this.goal = goal;
         this.currentSemester = currentSemester;
         this.adaptiveMilestones = adaptiveMilestones;
         this.recommendedRoadmapSkills = recommendedRoadmapSkills;
-        this.seniorMentorAdvice = seniorMentorAdvice;
+        this.studyAdvice = studyAdvice;
         this.generatedAt = LocalDateTime.now();
     }
 
@@ -57,12 +57,12 @@ public class AiPathResponse {
         this.recommendedRoadmapSkills = recommendedRoadmapSkills;
     }
 
-    public String getSeniorMentorAdvice() {
-        return seniorMentorAdvice;
+    public String getStudyAdvice() {
+        return studyAdvice;
     }
 
-    public void setSeniorMentorAdvice(String seniorMentorAdvice) {
-        this.seniorMentorAdvice = seniorMentorAdvice;
+    public void setStudyAdvice(String studyAdvice) {
+        this.studyAdvice = studyAdvice;
     }
 
     public LocalDateTime getGeneratedAt() {

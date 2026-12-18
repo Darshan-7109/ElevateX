@@ -59,11 +59,10 @@ public class PlaybookServiceImpl implements PlaybookService {
     @Override
     public PlaybookResponse createPlaybook(String userEmail, PlaybookRequest request) {
         User author = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("Author not found with email: " + userEmail));
+                .orElseThrow(() -> new ResourceNotFoundException("Student author not found with email: " + userEmail));
 
-        // Enforce role rule: SENIOR, ALUMNI, or ADMIN may publish playbook posts
-        if (author.getRole() != Role.SENIOR && author.getRole() != Role.ALUMNI && author.getRole() != Role.ADMIN) {
-            throw new AccessDeniedException("Only SENIOR and ALUMNI members can publish guidance playbook posts");
+        if (author.getRole() != Role.STUDENT) {
+            throw new AccessDeniedException("Only authenticated students can publish preparation guides");
         }
 
         PlaybookPost post = new PlaybookPost();

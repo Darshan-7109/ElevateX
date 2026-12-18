@@ -1,18 +1,12 @@
 package com.example.edupath.demo.service;
 
 import com.example.edupath.demo.dto.StudentProfileDto;
-import com.example.edupath.demo.dto.StudentSummaryDto;
-import com.example.edupath.demo.model.Role;
 import com.example.edupath.demo.model.StudentProfile;
 import com.example.edupath.demo.model.User;
 import com.example.edupath.demo.repository.StudentProfileRepository;
 import com.example.edupath.demo.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -65,28 +59,5 @@ public class StudentProfileService {
 
         StudentProfile saved = profileRepository.save(profile);
         return StudentProfileDto.fromEntities(user, saved);
-    }
-
-    @Transactional(readOnly = true)
-    public List<StudentSummaryDto> listStudentsForMentors() {
-        List<User> students = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.JUNIOR)
-                .toList();
-
-        Map<Long, StudentProfile> profileMap = profileRepository.findAll().stream()
-                .collect(Collectors.toMap(StudentProfile::getStudentId, p -> p, (a, b) -> a));
-
-        return students.stream().map(u -> {
-            StudentProfile p = profileMap.get(u.getId());
-            return new StudentSummaryDto(
-                    u.getId(),
-                    u.getRegNo(),
-                    u.getName(),
-                    u.getEmail(),
-                    p != null ? p.getDepartment() : "Computer Science & Engineering",
-                    p != null ? p.getCurrentSemester() : 5,
-                    p != null ? p.getTargetRole() : "SDE-1"
-            );
-        }).toList();
     }
 }

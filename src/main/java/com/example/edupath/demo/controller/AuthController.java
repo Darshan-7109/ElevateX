@@ -22,8 +22,8 @@ public class AuthController {
     }
 
     /**
-     * User Registration
-     * Supports JUNIOR, SENIOR, ALUMNI, ADMIN roles
+     * Student Registration
+     * Registers a Student account and issues a JWT token
      */
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody AuthRequest request) {

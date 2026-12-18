@@ -9,7 +9,6 @@ import com.example.edupath.demo.service.QuestionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,67 +25,69 @@ public class QuestionController {
     }
 
     /**
-     * List discussion questions
-     * Filters: category (Academics, Internships, Higher Studies, Placement), search
+     * List public OPEN questions posted by other students (disappears once answered by any student)
      */
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<QuestionResponse>>> getQuestions(
+    @GetMapping({"", "/public"})
+    public ResponseEntity<ApiResponse<List<QuestionResponse>>> getPublicOpenQuestions(
+            Authentication authentication,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String search
     ) {
-        List<QuestionResponse> questions = questionService.getAllQuestions(category, search);
-        return ResponseEntity.ok(ApiResponse.success("Questions retrieved successfully", questions));
+        List<QuestionResponse> questions = questionService.getPublicOpenQuestions(authentication.getName(), category, search);
+        return ResponseEntity.ok(ApiResponse.success("Public open student questions retrieved", questions));
     }
 
     /**
-     * Get specific question thread with full list of answers
+     * List questions sent by the current logged-in student along with any delivered reply
+     */
+    @GetMapping("/mine")
+    public ResponseEntity<ApiResponse<List<QuestionResponse>>> getMyQuestions(Authentication authentication) {
+        List<QuestionResponse> questions = questionService.getMyQuestions(authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Your questions and delivered replies retrieved", questions));
+    }
+
+    /**
+     * Get specific question details (answered threads visible strictly to the asking student)
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<QuestionResponse>> getQuestionById(@PathVariable Long id) {
-        QuestionResponse question = questionService.getQuestionById(id);
-        return ResponseEntity.ok(ApiResponse.success("Question thread details retrieved", question));
+    public ResponseEntity<ApiResponse<QuestionResponse>> getQuestionById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        QuestionResponse question = questionService.getQuestionById(id, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Question details retrieved", question));
     }
 
     /**
-     * Submit a new question
-     * Authenticated users of any role (JUNIOR, SENIOR, ALUMNI, ADMIN)
+     * Send a new question publicly to all fellow students
      */
     @PostMapping
     public ResponseEntity<ApiResponse<QuestionResponse>> createQuestion(
             Authentication authentication,
             @Valid @RequestBody QuestionRequest request
     ) {
-        String email = (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser"))
-                ? authentication.getName()
-                : "vignesh@elevatex.edu"; // Pre-seeded Junior default
-
-        QuestionResponse created = questionService.createQuestion(email, request);
+        QuestionResponse created = questionService.createQuestion(authentication.getName(), request);
         return new ResponseEntity<>(
-            ApiResponse.success("Question submitted successfully", created),
+            ApiResponse.success("Question sent publicly to all students", created),
             HttpStatus.CREATED
         );
     }
 
     /**
-     * Delete a question
-     * Author or ADMIN
+     * Delete own question
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteQuestion(
             @PathVariable Long id,
             Authentication authentication
     ) {
-        String email = (authentication != null && authentication.isAuthenticated()) ? authentication.getName() : "vignesh@elevatex.edu";
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        questionService.deleteQuestion(id, email, isAdmin);
+        questionService.deleteQuestion(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Question deleted successfully", null));
     }
 
     /**
-     * Add an answer to a question
-     * Authenticated users
+     * Answer an open public question.
+     * Atomically closes the question from all other students and delivers the reply to the asking student.
      */
     @PostMapping("/{id}/answers")
     public ResponseEntity<ApiResponse<AnswerResponse>> addAnswer(
@@ -94,50 +95,10 @@ public class QuestionController {
             Authentication authentication,
             @Valid @RequestBody AnswerRequest request
     ) {
-        String email = (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser"))
-                ? authentication.getName()
-                : "aravind@elevatex.edu"; // Pre-seeded Senior default
-
-        AnswerResponse created = questionService.addAnswer(id, email, request);
+        AnswerResponse created = questionService.addAnswer(id, authentication.getName(), request);
         return new ResponseEntity<>(
-            ApiResponse.success("Answer posted successfully", created),
+            ApiResponse.success("Reply delivered directly to the asking student and removed from all others", created),
             HttpStatus.CREATED
         );
-    }
-
-    /**
-     * Toggle / Mark an answer as verified (Alumni / Senior verification badge)
-     * SENIOR, ALUMNI, ADMIN, or Question author
-     */
-    @RequestMapping(value = "/answers/{answerId}/verify", method = {RequestMethod.PATCH, RequestMethod.PUT, RequestMethod.POST})
-    @PreAuthorize("hasAnyRole('SENIOR', 'ALUMNI', 'ADMIN')")
-    public ResponseEntity<ApiResponse<AnswerResponse>> verifyAnswer(
-            @PathVariable Long answerId,
-            Authentication authentication
-    ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        AnswerResponse verified = questionService.verifyAnswer(answerId, authentication.getName(), isAdmin);
-        String msg = Boolean.TRUE.equals(verified.getIsVerifiedAnswer())
-                ? "Answer marked as verified with Alumni badge"
-                : "Answer verification removed";
-        return ResponseEntity.ok(ApiResponse.success(msg, verified));
-    }
-
-    /**
-     * Delete an answer
-     * Author or ADMIN
-     */
-    @DeleteMapping("/answers/{answerId}")
-    public ResponseEntity<ApiResponse<Void>> deleteAnswer(
-            @PathVariable Long answerId,
-            Authentication authentication
-    ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        questionService.deleteAnswer(answerId, authentication.getName(), isAdmin);
-        return ResponseEntity.ok(ApiResponse.success("Answer deleted successfully", null));
     }
 }

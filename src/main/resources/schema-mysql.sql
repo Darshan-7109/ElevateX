@@ -1,6 +1,6 @@
 -- ==========================================================
--- EduPath — Placement Preparation & Progress Tracking Platform
--- Complete 15-Table Relational Schema (MySQL 8.x / H2 compatible)
+-- ElevateX — Placement Preparation & Progress Tracking Platform
+-- Complete 14-Table Relational Schema (MySQL 8.x / H2 compatible)
 -- Database: edupath_db
 -- ==========================================================
 
@@ -38,15 +38,7 @@ CREATE TABLE IF NOT EXISTS student_profiles (
     CONSTRAINT fk_student_profile_user FOREIGN KEY (student_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- 3. Alumni Profiles
-CREATE TABLE IF NOT EXISTS alumni_profiles (
-    alumni_id BIGINT PRIMARY KEY,
-    current_company VARCHAR(150),
-    job_title VARCHAR(150),
-    CONSTRAINT fk_alumni_user FOREIGN KEY (alumni_id) REFERENCES users(user_id) ON DELETE CASCADE
-);
-
--- 4. DSA Problem-Solving Tracker
+-- 3. DSA Problem-Solving Tracker
 CREATE TABLE IF NOT EXISTS dsa_problems (
     problem_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -170,7 +162,7 @@ CREATE TABLE IF NOT EXISTS preparation_goals (
     CONSTRAINT fk_goal_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- 11. Senior / Alumni Guidance Playbooks
+-- 10. Student Preparation Guides & Playbooks
 CREATE TABLE IF NOT EXISTS playbook_posts (
     post_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     author_id BIGINT NOT NULL,
@@ -182,13 +174,16 @@ CREATE TABLE IF NOT EXISTS playbook_posts (
     CONSTRAINT fk_playbook_author FOREIGN KEY (author_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- 12-13. Mentorship Q&A Forum
+-- 11-12. Public Peer Student Q&A Forum
 CREATE TABLE IF NOT EXISTS questions (
     question_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     author_id BIGINT NOT NULL,
     title VARCHAR(200) NOT NULL,
     question_body TEXT NOT NULL,
     category VARCHAR(40),
+    is_public BOOLEAN NOT NULL DEFAULT TRUE,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    answered_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_questions_author FOREIGN KEY (author_id) REFERENCES users(user_id) ON DELETE CASCADE
 );

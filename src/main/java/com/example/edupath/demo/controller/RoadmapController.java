@@ -89,10 +89,7 @@ public class RoadmapController {
             Authentication authentication,
             @Valid @RequestBody RoadmapNodeDto nodeDto
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        RoadmapNodeDto created = roadmapService.addNode(id, authentication.getName(), isAdmin, nodeDto);
+        RoadmapNodeDto created = roadmapService.addNode(id, authentication.getName(), false, nodeDto);
         return new ResponseEntity<>(
             ApiResponse.success("Roadmap node milestone added", created),
             HttpStatus.CREATED
@@ -104,9 +101,7 @@ public class RoadmapController {
             @PathVariable Long nodeId,
             Authentication authentication
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        RoadmapNodeDto updated = roadmapService.toggleNodeCompletion(nodeId, authentication.getName(), isAdmin);
+        RoadmapNodeDto updated = roadmapService.toggleNodeCompletion(nodeId, authentication.getName(), false);
         return ResponseEntity.ok(ApiResponse.success("Roadmap milestone progress updated", updated));
     }
 
@@ -119,10 +114,7 @@ public class RoadmapController {
             Authentication authentication,
             @Valid @RequestBody RoadmapEdgeDto edgeDto
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        RoadmapEdgeDto created = roadmapService.addEdge(id, authentication.getName(), isAdmin, edgeDto);
+        RoadmapEdgeDto created = roadmapService.addEdge(id, authentication.getName(), false, edgeDto);
         return new ResponseEntity<>(
             ApiResponse.success("Directed prerequisite edge connected", created),
             HttpStatus.CREATED
@@ -137,10 +129,7 @@ public class RoadmapController {
             @PathVariable Long id,
             Authentication authentication
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        roadmapService.deleteRoadmap(id, authentication.getName(), isAdmin);
+        roadmapService.deleteRoadmap(id, authentication.getName(), false);
         return ResponseEntity.ok(ApiResponse.success("Roadmap deleted successfully", null));
     }
 
@@ -152,10 +141,7 @@ public class RoadmapController {
             @PathVariable Long nodeId,
             Authentication authentication
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        roadmapService.deleteNode(nodeId, authentication.getName(), isAdmin);
+        roadmapService.deleteNode(nodeId, authentication.getName(), false);
         return ResponseEntity.ok(ApiResponse.success("Roadmap node deleted successfully", null));
     }
 
@@ -168,10 +154,7 @@ public class RoadmapController {
             @RequestParam Long targetNodeId,
             Authentication authentication
     ) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        roadmapService.deleteEdge(sourceNodeId, targetNodeId, authentication.getName(), isAdmin);
+        roadmapService.deleteEdge(sourceNodeId, targetNodeId, authentication.getName(), false);
         return ResponseEntity.ok(ApiResponse.success("Roadmap edge removed successfully", null));
     }
 }

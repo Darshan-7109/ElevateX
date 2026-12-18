@@ -19,7 +19,7 @@ public class AuthRequest {
     @NotBlank(message = "Password is required")
     private String password;
 
-    private Role role; // JUNIOR, SENIOR, ALUMNI, ADMIN
+    private Role role; // STUDENT
 
     public AuthRequest() {
     }

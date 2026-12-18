@@ -33,14 +33,14 @@ public class AiAssistantServiceImpl implements AiAssistantService {
         } else if (lowerGoal.contains("ai") || lowerGoal.contains("ml") || lowerGoal.contains("data")) {
             adaptiveMilestones.add("1. Master NumPy, Pandas, and Scikit-Learn with real Kaggle datasets (Sem " + (sem + 1) + ")");
             adaptiveMilestones.add("2. Build an end-to-end RAG application with LangChain and vector databases (Sem " + (sem + 2) + ")");
-            adaptiveMilestones.add("3. Publish an open-source technical paper or project breakdown on Senior Feed (Sem " + (sem + 3) + ")");
+            adaptiveMilestones.add("3. Publish an open-source technical paper or project breakdown in Peer Study Guides (Sem " + (sem + 3) + ")");
 
             skills.addAll(List.of("Python", "PyTorch / TensorFlow", "Vector DBs (Chroma/Pinecone)", "FastAPI / Spring AI", "LLM Fine-tuning"));
             mentorAdvice = "Math and linear algebra fundamentals are critical. Pair your ML models with clean REST APIs.";
         } else {
             adaptiveMilestones.add("1. Solidify Core Data Structures (Arrays, Trees, Graphs, DP) by Sem " + (sem + 1));
             adaptiveMilestones.add("2. Build 2 enterprise-grade portfolio projects using Spring Boot and React");
-            adaptiveMilestones.add("3. Participate in 3 college hackathons and engage actively with alumni on the mentorship portal");
+            adaptiveMilestones.add("3. Participate in 3 college hackathons and collaborate with fellow students on Peer Q&A");
 
             skills.addAll(List.of("Core Java OOP", "Spring Boot REST APIs", "Database Optimization", "System Design", "Git & GitHub"));
             mentorAdvice = "Consistency matters more than cramming. Dedicate 2 hours daily to algorithmic problem solving.";

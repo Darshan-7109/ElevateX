@@ -253,7 +253,7 @@
         fill: pt.verifiedByMentor ? "#f59e0b" : "#2563eb",
         stroke: "#fff", "stroke-width": 2
       });
-      c.appendChild(el("title", {}, `${pt.label} (${pt.roundType}): ${pt.overallScore}% ${pt.verifiedByMentor ? "[Mentor Verified]" : ""}`));
+      c.appendChild(el("title", {}, `${pt.label} (${pt.roundType}): ${pt.overallScore}% ${pt.verifiedByMentor ? "[Peer Mock]" : ""}`));
       svg.appendChild(c);
       svg.appendChild(el("text", { x, y: y - 9, "text-anchor": "middle", "font-size": "9.5", "font-weight": "700", fill: "#0f172a" }, `${pt.overallScore}%`));
       svg.appendChild(el("text", { x, y: h - 9, "text-anchor": "middle", "font-size": "9.5", fill: "#64748b" }, pt.label));

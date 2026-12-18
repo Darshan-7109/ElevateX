@@ -1,22 +1,30 @@
 package com.example.edupath.demo;
 
 import com.example.edupath.demo.dto.*;
+import com.example.edupath.demo.exception.ResourceNotFoundException;
 import com.example.edupath.demo.model.*;
 import com.example.edupath.demo.service.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +42,7 @@ class PlacementPlatformIntegrationTest {
     @Autowired private PlacementAnalyticsService analyticsService;
     @Autowired private RoadmapService roadmapService;
     @Autowired private WebApplicationContext webApplicationContext;
+    @Autowired private ObjectMapper objectMapper;
 
     @Test
     void seededStudentAnalyticsAndDiagnosticsWorkEndToEnd() {
@@ -55,11 +64,12 @@ class PlacementPlatformIntegrationTest {
 
     @Test
     void fullPlacementWorkflowCrudAndCrossModuleSync() {
-        // 1. Register a brand-new student and verify profile auto-initialization
+        // 1. Register a brand-new student and verify student-only role & profile initialization
         AuthResponse reg = authService.register(new AuthRequest(
-                "24CS999", "Test Student", "test999@elevatex.edu", "password123", Role.JUNIOR
+                "24CS999", "Test Student", "test999@elevatex.edu", "password123", null
         ));
         assertNotNull(reg.getToken());
+        assertEquals(Role.STUDENT, reg.getRole());
 
         StudentProfileDto profile = profileService.getMyProfile("test999@elevatex.edu");
         profile.setTargetRole("Backend SDE-1");
@@ -107,17 +117,18 @@ class PlacementPlatformIntegrationTest {
         TechnicalSkillDto savedSkill = projectSkillService.createOrUpdateSkill("test999@elevatex.edu", skill);
         assertEquals(1, savedSkill.getProjectBackedCount());
 
-        // 4. Senior mentor verified mock evaluation for student 24CS999
-        MockInterviewDto mentorEval = new MockInterviewDto();
-        mentorEval.setStudentRegNo("24CS999");
-        mentorEval.setTitle("Senior Mock DSA Round");
-        mentorEval.setCompanyTarget("Zoho");
-        mentorEval.setRoundType("DSA_CODING");
-        mentorEval.setProblemSolvingScore(85);
-        mentorEval.setCodeQualityScore(82);
-        mentorEval.setCsFundamentalsScore(78);
-        mentorEval.setCommunicationScore(80);
-        MockInterviewDto savedMock = mockService.submitMentorEvaluation("aravind@elevatex.edu", mentorEval);
+        // 4. Student logs Peer Mock Interview scorecard
+        MockInterviewDto peerMock = new MockInterviewDto();
+        peerMock.setTitle("Peer Mock DSA Round");
+        peerMock.setCompanyTarget("Zoho");
+        peerMock.setRoundType("DSA_CODING");
+        peerMock.setInterviewerName("Ananya R (Peer Student)");
+        peerMock.setInterviewerType("PEER");
+        peerMock.setProblemSolvingScore(85);
+        peerMock.setCodeQualityScore(82);
+        peerMock.setCsFundamentalsScore(78);
+        peerMock.setCommunicationScore(80);
+        MockInterviewDto savedMock = mockService.createSelfLogged("test999@elevatex.edu", peerMock);
         assertTrue(savedMock.getVerifiedByMentor());
         assertTrue(savedMock.getOverallScore() >= 80);
 
@@ -166,17 +177,117 @@ class PlacementPlatformIntegrationTest {
     }
 
     @Test
-    void jwtSecurityAndRestDashboardEndpointVerifyEndToEnd() throws Exception {
+    void publicStudentQaSingleResponderAndExclusiveReplyFlow() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        // Unauthenticated analytics call must return 401
+        AuthResponse vignesh = authService.login(new AuthRequest("23CS101", null, null, "password123", null));
+        AuthResponse ananya = authService.login(new AuthRequest("23CS102", null, null, "password123", null));
+        AuthResponse rohan = authService.login(new AuthRequest("23CS103", null, null, "password123", null));
+
+        // 1. Vignesh sends a public question
+        String qTitle = "How to handle Sliding Window duplicates cleanly?";
+        MvcResult createRes = mockMvc.perform(post("/api/v1/questions")
+                        .header("Authorization", "Bearer " + vignesh.getToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + qTitle + "\",\"category\":\"Placement\",\"questionBody\":\"Should I use a HashSet or int[256] index table?\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("OPEN"))
+                .andExpect(jsonPath("$.data.isPublic").value(true))
+                .andReturn();
+
+        JsonNode createdNode = objectMapper.readTree(createRes.getResponse().getContentAsString());
+        long qId = createdNode.path("data").path("questionId").asLong();
+
+        // 2. Question is visible publicly to OTHER students (Ananya and Rohan)
+        mockMvc.perform(get("/api/v1/questions/public")
+                        .header("Authorization", "Bearer " + ananya.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].title", hasItem(qTitle)));
+
+        mockMvc.perform(get("/api/v1/questions/public")
+                        .header("Authorization", "Bearer " + rohan.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].title", hasItem(qTitle)));
+
+        // Vignesh cannot answer his own question
+        mockMvc.perform(post("/api/v1/questions/" + qId + "/answers")
+                        .header("Authorization", "Bearer " + vignesh.getToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answerBody\":\"Self reply\"}"))
+                .andExpect(status().isBadRequest());
+
+        // 3. Ananya (first student) answers the question
+        String replyText = "Use int[256] storing last-seen index so left jumps directly past the duplicate in O(1).";
+        mockMvc.perform(post("/api/v1/questions/" + qId + "/answers")
+                        .header("Authorization", "Bearer " + ananya.getToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answerBody\":\"" + replyText + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.authorName").value("Ananya R"))
+                .andExpect(jsonPath("$.data.answerBody").value(replyText));
+
+        // 4. Question MUST disappear from ALL other students (both Rohan & Ananya)
+        mockMvc.perform(get("/api/v1/questions/public")
+                        .header("Authorization", "Bearer " + rohan.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].title", not(hasItem(qTitle))));
+
+        mockMvc.perform(get("/api/v1/questions/public")
+                        .header("Authorization", "Bearer " + ananya.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].title", not(hasItem(qTitle))));
+
+        // Second student attempting to answer must be rejected with 409 Conflict
+        mockMvc.perform(post("/api/v1/questions/" + qId + "/answers")
+                        .header("Authorization", "Bearer " + rohan.getToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answerBody\":\"Late answer\"}"))
+                .andExpect(status().isConflict());
+
+        // Other students cannot access answered question details directly either
+        mockMvc.perform(get("/api/v1/questions/" + qId)
+                        .header("Authorization", "Bearer " + rohan.getToken()))
+                .andExpect(status().isForbidden());
+
+        // 5. Respective asking student (Vignesh) receives the reply directly
+        mockMvc.perform(get("/api/v1/questions/" + qId)
+                        .header("Authorization", "Bearer " + vignesh.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ANSWERED"))
+                .andExpect(jsonPath("$.data.answerCount").value(1))
+                .andExpect(jsonPath("$.data.answers[0].authorName").value("Ananya R"))
+                .andExpect(jsonPath("$.data.answers[0].answerBody").value(replyText));
+
+        mockMvc.perform(get("/api/v1/questions/mine")
+                        .header("Authorization", "Bearer " + vignesh.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.questionId == " + qId + ")].answers[0].answerBody", hasItem(replyText)));
+    }
+
+    @Test
+    void studentOnlyAuthAndProtectedEndpointsVerifyEndToEnd() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
+                .build();
+
+        // Unauthenticated requests are blocked (401)
         mockMvc.perform(get("/api/v1/analytics/dashboard"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/questions/public"))
+                .andExpect(status().isUnauthorized());
 
-        // Login with pre-seeded Register Number & call protected dashboard endpoint
+        // Removed senior & alumni logins no longer exist
+        assertThrows(ResourceNotFoundException.class,
+                () -> authService.login(new AuthRequest("21CS010", null, null, "password123", null)));
+        assertThrows(ResourceNotFoundException.class,
+                () -> authService.login(new AuthRequest("19CS002", null, null, "password123", null)));
+
+        // Student login works & returns STUDENT role
         AuthResponse login = authService.login(new AuthRequest("23CS101", null, null, "password123", null));
+        assertEquals(Role.STUDENT, login.getRole());
+
         mockMvc.perform(get("/api/v1/analytics/dashboard")
                         .header("Authorization", "Bearer " + login.getToken()))
                 .andExpect(status().isOk())
@@ -184,16 +295,9 @@ class PlacementPlatformIntegrationTest {
                 .andExpect(jsonPath("$.data.regNo").value("23CS101"))
                 .andExpect(jsonPath("$.data.totalDsaSolved").value(20));
 
-        // Students cannot access mentor-only student directory
-        mockMvc.perform(get("/api/v1/profile/students")
+        // Legacy senior/alumni endpoint is gone / denied
+        mockMvc.perform(get("/api/v1/alumni")
                         .header("Authorization", "Bearer " + login.getToken()))
-                .andExpect(status().isForbidden());
-
-        // Seniors CAN access mentor student directory
-        AuthResponse seniorLogin = authService.login(new AuthRequest("21CS010", null, null, "password123", null));
-        mockMvc.perform(get("/api/v1/profile/students")
-                        .header("Authorization", "Bearer " + seniorLogin.getToken()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].regNo").value("23CS101"));
+                .andExpect(status().is4xxClientError());
     }
 }

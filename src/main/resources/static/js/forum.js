@@ -1,47 +1,32 @@
 "use strict";
 
 const elements = {
-  previewPanel: document.querySelector("#preview-panel"),
-  previewError: document.querySelector("#preview-error"),
   forumWorkspace: document.querySelector("#forum-workspace"),
-  juniorWorkspace: document.querySelector("#junior-workspace"),
-  seniorWorkspace: document.querySelector("#senior-workspace"),
-  pageTitle: document.querySelector("#page-title"),
-  pageDescription: document.querySelector("#page-description"),
-  roleBadge: document.querySelector("#role-badge"),
-  roleLabel: document.querySelector("#role-label"),
+  authRequiredBox: document.querySelector("#auth-required-box"),
+  studentBadge: document.querySelector("#student-user-badge"),
+  switchStudentLink: document.querySelector("#switch-student-link"),
+  signoutButton: document.querySelector("#signout-button"),
+  refreshButton: document.querySelector("#refresh-button"),
   questionForm: document.querySelector("#question-form"),
   questionTitle: document.querySelector("#question-title"),
   questionBody: document.querySelector("#question-body"),
   questionCategory: document.querySelector("#question-category"),
   bodyCount: document.querySelector("#body-count"),
-  juniorQuestionList: document.querySelector("#junior-question-list"),
-  seniorQuestionList: document.querySelector("#senior-question-list"),
-  refreshButton: document.querySelector("#refresh-button"),
+  myQuestionList: document.querySelector("#my-question-list"),
+  publicQuestionList: document.querySelector("#public-question-list"),
   pageError: document.querySelector("#page-error"),
   pageSuccess: document.querySelector("#page-success"),
-  previewFooter: document.querySelector("#preview-footer"),
-  switchRoleButton: document.querySelector("#switch-preview-role"),
-  connectionMessage: document.querySelector("#connection-message"),
 };
 
 const state = {
-  csrfToken: "",
-  role: "",
-  previewMode: false,
-  questionsLoading: false,
+  token: localStorage.getItem("jwt") || "",
+  user: null,
+  loading: false,
 };
 
-const categoryNames = {
-  ACADEMICS: "Academics",
-  Academics: "Academics",
-  INTERNSHIPS: "Internships",
-  Internships: "Internships",
-  HIGHER_STUDIES: "Higher Studies",
-  "Higher Studies": "Higher Studies",
-  PLACEMENT: "Placement",
-  Placement: "Placement",
-};
+try {
+  state.user = JSON.parse(localStorage.getItem("user") || "null");
+} catch (_) {}
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -61,10 +46,10 @@ function formatDate(value) {
 }
 
 function categoryClass(category) {
-  const name = categoryNames[category] ?? category;
-  if (name === "Internships") return "category-internships";
-  if (name === "Higher Studies") return "category-higher-studies";
-  if (name === "Placement") return "category-placement";
+  const normalized = (category || "").toLowerCase();
+  if (normalized === "internships") return "category-internships";
+  if (normalized === "higher studies" || normalized === "higher_studies") return "category-higher-studies";
+  if (normalized === "placement") return "category-placement";
   return "category-academics";
 }
 
@@ -92,213 +77,155 @@ async function apiRequest(url, options = {}) {
   const headers = new Headers(options.headers ?? {});
   headers.set("Accept", "application/json");
   if (options.body) headers.set("Content-Type", "application/json");
-  if (options.method && options.method !== "GET" && state.csrfToken) {
-    headers.set("X-CSRF-TOKEN", state.csrfToken);
-  }
+  if (state.token) headers.set("Authorization", "Bearer " + state.token);
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: "same-origin",
-  });
-
+  const response = await fetch(url, { ...options, headers });
   if (response.status === 401) {
-    throw new Error("Your ElevateX session has expired. Open the forum again from your portal.");
+    localStorage.removeItem("jwt");
+    localStorage.removeItem("user");
+    showAuthRequired();
+    throw new Error("Please sign in with your Student account.");
   }
-  if (response.status === 403) {
-    throw new Error("Your current ElevateX account does not have permission for this action.");
-  }
-  if (response.status === 204) return null;
 
-  const result = await response.json().catch(() => null);
+  const json = await response.json().catch(() => null);
   if (!response.ok) {
-    const fieldErrors = result?.fields ? Object.values(result.fields).join(" ") : "";
-    throw new Error(fieldErrors || result?.message || "Something went wrong. Please try again.");
+    throw new Error(json?.message || "Something went wrong. Please try again.");
   }
-  return result;
+  return json?.data !== undefined ? json.data : json;
 }
 
-async function readResponse(response) {
-  const result = await response.json().catch(() => null);
-  if (!response.ok) {
-    const fieldErrors = result?.fields ? Object.values(result.fields).join(" ") : "";
-    throw new Error(fieldErrors || result?.message || "Something went wrong. Please try again.");
-  }
-  return result;
+function showAuthRequired() {
+  elements.forumWorkspace.hidden = true;
+  elements.authRequiredBox.hidden = false;
+  elements.studentBadge.hidden = true;
+  elements.refreshButton.hidden = true;
+  elements.switchStudentLink.hidden = true;
+  elements.signoutButton.hidden = true;
 }
 
-function renderRole(user) {
-  state.role = user.role;
-  elements.previewPanel.hidden = true;
-  elements.connectionMessage.hidden = true;
+function showForumWorkspace() {
+  elements.authRequiredBox.hidden = true;
   elements.forumWorkspace.hidden = false;
-  elements.previewFooter.hidden = !state.previewMode;
-  elements.roleBadge.textContent = state.previewMode
-    ? `${user.role === "JUNIOR" ? "Junior" : "Senior"} preview`
-    : user.role === "JUNIOR" ? "Junior Portal" : "Senior Portal";
-  elements.roleLabel.textContent = state.previewMode ? "LOCAL FORUM PREVIEW" : "ELEVATEX COMMUNITY";
+  elements.studentBadge.hidden = false;
+  elements.refreshButton.hidden = false;
+  elements.switchStudentLink.hidden = false;
+  elements.signoutButton.hidden = false;
 
-  if (user.role === "JUNIOR") {
-    elements.juniorWorkspace.hidden = false;
-    elements.seniorWorkspace.hidden = true;
-    elements.pageTitle.textContent = "Ask a question";
-    elements.pageDescription.textContent = "Share your question with all ElevateX Seniors.";
-  } else if (user.role === "SENIOR") {
-    elements.juniorWorkspace.hidden = true;
-    elements.seniorWorkspace.hidden = false;
-    elements.pageTitle.textContent = "Answer a question";
-    elements.pageDescription.textContent = "See open questions from Juniors across ElevateX.";
-  } else {
-    throw new Error("Open this forum using a Junior or Senior ElevateX account.");
+  if (state.user) {
+    elements.studentBadge.textContent = `${state.user.name} (${state.user.regNo || "Student"})`;
   }
 }
 
-function renderJuniorQuestions(questions) {
-  if (questions.length === 0) {
-    elements.juniorQuestionList.innerHTML = renderEmpty(
-      "Your questions will appear here",
-      "Post a question to get advice from ElevateX Seniors."
+function renderMyQuestions(questions) {
+  if (!questions || questions.length === 0) {
+    elements.myQuestionList.innerHTML = renderEmpty(
+      "No sent questions yet",
+      "Send a question publicly above. When a fellow student answers, the reply will arrive here exclusively for you."
     );
     return;
   }
 
-  elements.juniorQuestionList.innerHTML = questions.map((question) => {
-    const category = categoryNames[question.category] ?? question.category;
-    const answered = question.status === "ANSWERED";
-    const answer = question.answer
-      ? `<div class="answer-panel">
-          <h3>Your answer</h3>
-          <p>${escapeHtml(question.answer.body)}</p>
-          <span class="answer-byline">From ${escapeHtml(question.answer.authorName)}${question.answer.createdAt ? ` · ${escapeHtml(formatDate(question.answer.createdAt))}` : ""}</span>
-        </div>`
-      : "";
+  elements.myQuestionList.innerHTML = questions.map((q) => {
+    const answered = q.status === "ANSWERED" && q.answers && q.answers.length > 0;
+    const ans = answered ? q.answers[0] : null;
 
     return `<article class="question-card">
       <div class="question-card-heading">
-        <h3>${escapeHtml(question.title)}</h3>
-        <span class="status-badge ${answered ? "status-answered" : "status-open"}">${answered ? "Answered" : "Waiting for an answer"}</span>
+        <h3>${escapeHtml(q.title)}</h3>
+        <span class="status-badge ${answered ? "status-answered" : "status-open"}">
+          ${answered ? "Reply Delivered" : "Public · Waiting for Reply"}
+        </span>
       </div>
-      <p class="question-body">${escapeHtml(question.body)}</p>
+      <p class="question-body">${escapeHtml(q.questionBody)}</p>
       <div class="question-meta">
-        <span class="category-tag ${categoryClass(category)}">${escapeHtml(category)}</span>
-        <span>${escapeHtml(formatDate(question.createdAt))}</span>
+        <span class="category-tag ${categoryClass(q.category)}">${escapeHtml(q.category || "Placement")}</span>
+        <span>${escapeHtml(formatDate(q.createdAt))}</span>
+        ${!answered ? `<button type="button" class="text-button" data-delete-id="${q.questionId}">Delete</button>` : ""}
       </div>
-      ${answer}
+      ${ans ? `<div class="answer-panel">
+        <h3>Delivered Reply</h3>
+        <p>${escapeHtml(ans.answerBody)}</p>
+        <span class="answer-byline">From ${escapeHtml(ans.authorName)} (${escapeHtml(ans.authorRegNo || "Student")})${ans.createdAt ? ` · ${escapeHtml(formatDate(ans.createdAt))}` : ""}</span>
+      </div>` : ""}
     </article>`;
   }).join("");
 }
 
-function renderSeniorQuestions(questions) {
-  if (questions.length === 0) {
-    elements.seniorQuestionList.innerHTML = renderEmpty(
-      "No open questions right now",
-      "New Junior questions will appear here automatically."
+function renderPublicQuestions(questions) {
+  if (!questions || questions.length === 0) {
+    elements.publicQuestionList.innerHTML = renderEmpty(
+      "No open public questions right now",
+      "Questions posted by other students appear here until one student answers them."
     );
     return;
   }
 
-  const openForm = elements.seniorQuestionList.querySelector(".answer-form:not([hidden])");
-  const answerHadFocus = openForm?.elements.answerBody === document.activeElement;
+  const openForm = elements.publicQuestionList.querySelector(".answer-form:not([hidden])");
+  const hadFocus = openForm?.elements.answerBody === document.activeElement;
   const draft = openForm
     ? { questionId: openForm.dataset.questionId, answerBody: openForm.elements.answerBody.value }
     : null;
 
-  elements.seniorQuestionList.innerHTML = questions.map((question) => {
-    const category = categoryNames[question.category] ?? question.category;
-    return `<article class="question-card senior-question-card" data-question-id="${question.id}">
+  elements.publicQuestionList.innerHTML = questions.map((q) => {
+    return `<article class="question-card peer-question-card" data-question-id="${q.questionId}">
       <div class="question-meta">
-        <span class="category-tag ${categoryClass(category)}">${escapeHtml(category)}</span>
-        <span>Asked by ${escapeHtml(question.authorName)}</span>
-        <span>${escapeHtml(formatDate(question.createdAt))}</span>
+        <span class="category-tag ${categoryClass(q.category)}">${escapeHtml(q.category || "Placement")}</span>
+        <span>Asked by <strong>${escapeHtml(q.authorName)}</strong> (${escapeHtml(q.authorRegNo || "Student")})</span>
+        <span>${escapeHtml(formatDate(q.createdAt))}</span>
       </div>
-      <h3 class="senior-question-title">${escapeHtml(question.title)}</h3>
-      <p class="question-body">${escapeHtml(question.body)}</p>
+      <h3 class="peer-question-title">${escapeHtml(q.title)}</h3>
+      <p class="question-body">${escapeHtml(q.questionBody)}</p>
       <button class="button button-primary answer-toggle" type="button" data-action="toggle-answer">
-        Write an answer
+        Answer Student
       </button>
-      <form class="answer-form" data-question-id="${question.id}" hidden>
-        <label class="field-label" for="answer-${question.id}">Your answer</label>
-        <textarea class="text-input textarea-input" id="answer-${question.id}" name="answerBody"
-                  maxlength="10000" rows="4" placeholder="Write a helpful answer..." required></textarea>
+      <form class="answer-form" data-question-id="${q.questionId}" data-author-name="${escapeHtml(q.authorName)}" hidden novalidate>
+        <label class="field-label" for="answer-${q.questionId}">Your Reply to ${escapeHtml(q.authorName)}</label>
+        <textarea class="text-input textarea-input" id="answer-${q.questionId}" name="answerBody"
+                  maxlength="10000" rows="3" placeholder="Write a helpful answer..." required></textarea>
         <div class="answer-form-actions">
-          <span>The first Senior answer completes this question.</span>
-          <button class="button button-secondary" type="button" data-action="cancel-answer">Cancel</button>
-          <button class="button button-primary" type="submit">
-            <span class="button-label">Send answer</span><span aria-hidden="true">→</span>
-          </button>
+          <span>Answering sends reply to ${escapeHtml(q.authorName)} and hides this question from all others.</span>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="button button-secondary" type="button" data-action="cancel-answer">Cancel</button>
+            <button class="button button-primary" type="submit">
+              <span class="button-label">Send Reply</span><span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
       </form>
     </article>`;
   }).join("");
 
   if (draft) {
-    const restoredForm = elements.seniorQuestionList.querySelector(
+    const restoredForm = elements.publicQuestionList.querySelector(
       `.answer-form[data-question-id="${CSS.escape(draft.questionId)}"]`
     );
     if (restoredForm) {
       restoredForm.hidden = false;
       restoredForm.elements.answerBody.value = draft.answerBody;
-      const toggle = restoredForm.parentElement.querySelector('[data-action="toggle-answer"]');
-      toggle.hidden = true;
-      if (answerHadFocus) {
+      restoredForm.parentElement.querySelector('[data-action="toggle-answer"]').hidden = true;
+      if (hadFocus) {
         restoredForm.elements.answerBody.focus({ preventScroll: true });
-        restoredForm.elements.answerBody.setSelectionRange(
-          draft.answerBody.length,
-          draft.answerBody.length
-        );
+        restoredForm.elements.answerBody.setSelectionRange(draft.answerBody.length, draft.answerBody.length);
       }
     }
   }
 }
 
 async function loadQuestions() {
-  if (!state.role || state.questionsLoading || document.hidden) return;
-  state.questionsLoading = true;
+  if (!state.token || state.loading || document.hidden) return;
+  state.loading = true;
   try {
-    if (state.role === "JUNIOR") {
-      const questions = await apiRequest("/api/junior/questions");
-      renderJuniorQuestions(questions);
-    } else {
-      const questions = await apiRequest("/api/senior/questions");
-      renderSeniorQuestions(questions);
-    }
+    const [mine, pub] = await Promise.all([
+      apiRequest("/api/v1/questions/mine"),
+      apiRequest("/api/v1/questions/public")
+    ]);
+    renderMyQuestions(mine);
+    renderPublicQuestions(pub);
     showError("");
   } catch (error) {
     showError(error.message);
   } finally {
-    state.questionsLoading = false;
-  }
-}
-
-async function choosePreviewRole(role) {
-  const buttons = document.querySelectorAll("[data-preview-role]");
-  buttons.forEach((button) => {
-    button.disabled = true;
-  });
-  elements.previewError.hidden = true;
-
-  try {
-    const response = await fetch("/api/dev/preview-role", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-CSRF-TOKEN": state.csrfToken,
-      },
-      credentials: "same-origin",
-      body: JSON.stringify({ role }),
-    });
-    const user = await readResponse(response);
-    state.previewMode = true;
-    renderRole(user);
-    await loadQuestions();
-  } catch (error) {
-    elements.previewError.textContent = error.message;
-    elements.previewError.hidden = false;
-  } finally {
-    buttons.forEach((button) => {
-      button.disabled = false;
-    });
+    state.loading = false;
   }
 }
 
@@ -310,33 +237,59 @@ elements.questionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   showError("");
   showSuccess("");
+
+  const title = elements.questionTitle.value.trim();
+  const questionBody = elements.questionBody.value.trim();
+  if (!title) {
+    elements.questionTitle.focus();
+    showError("Please enter a question title.");
+    return;
+  }
+  if (!questionBody) {
+    elements.questionBody.focus();
+    showError("Please write your question details.");
+    return;
+  }
+
   const button = elements.questionForm.querySelector('button[type="submit"]');
   const label = button.querySelector(".button-label");
   button.disabled = true;
-  label.textContent = "Posting…";
+  label.textContent = "Sending…";
 
   try {
-    await apiRequest("/api/junior/questions", {
+    await apiRequest("/api/v1/questions", {
       method: "POST",
       body: JSON.stringify({
-        title: elements.questionTitle.value,
-        questionBody: elements.questionBody.value,
+        title,
+        questionBody,
         category: elements.questionCategory.value,
       }),
     });
     elements.questionForm.reset();
     elements.bodyCount.textContent = "0 / 10000";
     await loadQuestions();
-    showSuccess("Your question is now visible in the Senior answer queue.");
+    showSuccess("Your question is now public to other students! You will receive the reply privately once a student answers.");
   } catch (error) {
     showError(error.message);
   } finally {
     button.disabled = false;
-    label.textContent = "Post question";
+    label.textContent = "Send Question Publicly";
   }
 });
 
-elements.seniorQuestionList.addEventListener("click", (event) => {
+elements.myQuestionList.addEventListener("click", async (event) => {
+  const delBtn = event.target.closest("[data-delete-id]");
+  if (!delBtn) return;
+  try {
+    await apiRequest(`/api/v1/questions/${delBtn.dataset.deleteId}`, { method: "DELETE" });
+    await loadQuestions();
+    showSuccess("Question deleted.");
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+elements.publicQuestionList.addEventListener("click", (event) => {
   const cancelButton = event.target.closest('[data-action="cancel-answer"]');
   if (cancelButton) {
     const form = cancelButton.closest(".answer-form");
@@ -346,97 +299,67 @@ elements.seniorQuestionList.addEventListener("click", (event) => {
     return;
   }
 
-  const button = event.target.closest('[data-action="toggle-answer"]');
-  if (!button) return;
-  const form = button.closest(".senior-question-card").querySelector(".answer-form");
-  form.hidden = !form.hidden;
-  button.hidden = !form.hidden;
-  if (!form.hidden) form.querySelector("textarea").focus();
+  const toggleButton = event.target.closest('[data-action="toggle-answer"]');
+  if (!toggleButton) return;
+  const form = toggleButton.closest(".peer-question-card").querySelector(".answer-form");
+  form.hidden = false;
+  toggleButton.hidden = true;
+  form.querySelector("textarea").focus();
 });
 
-elements.seniorQuestionList.addEventListener("submit", async (event) => {
+elements.publicQuestionList.addEventListener("submit", async (event) => {
   const form = event.target.closest(".answer-form");
   if (!form) return;
   event.preventDefault();
   showError("");
   showSuccess("");
+
+  const textarea = form.elements.answerBody;
+  const answerBody = textarea.value.trim();
+  if (!answerBody) {
+    textarea.focus();
+    showError("Please write an answer before sending.");
+    return;
+  }
+
   const button = form.querySelector('button[type="submit"]');
   const label = button.querySelector(".button-label");
   button.disabled = true;
-  label.textContent = "Sending…";
+  label.textContent = "Delivering…";
 
   try {
-    await apiRequest(`/api/senior/questions/${form.dataset.questionId}/answers`, {
+    await apiRequest(`/api/v1/questions/${form.dataset.questionId}/answers`, {
       method: "POST",
-      body: JSON.stringify({ answerBody: form.elements.answerBody.value }),
+      body: JSON.stringify({ answerBody }),
     });
     await loadQuestions();
-    showSuccess("Your answer was sent. This question is complete.");
+    showSuccess(`Reply delivered to ${form.dataset.authorName}! The question has been removed from all other students.`);
   } catch (error) {
     showError(error.message);
-    if (error.message.toLowerCase().includes("already answered")) await loadQuestions();
+    await loadQuestions();
   } finally {
     if (form.isConnected) {
       button.disabled = false;
-      label.textContent = "Send answer";
+      label.textContent = "Send Reply";
     }
   }
 });
 
 elements.refreshButton.addEventListener("click", loadQuestions);
-elements.switchRoleButton.addEventListener("click", () => {
-  state.role = "";
-  state.previewMode = false;
-  elements.forumWorkspace.hidden = true;
-  elements.previewPanel.hidden = false;
-  elements.pageError.hidden = true;
-  elements.pageSuccess.hidden = true;
+elements.signoutButton.addEventListener("click", () => {
+  localStorage.removeItem("jwt");
+  localStorage.removeItem("user");
+  window.location.href = "/login.html";
 });
-
-document.querySelectorAll("[data-preview-role]").forEach((button) => {
-  button.addEventListener("click", () => choosePreviewRole(button.dataset.previewRole));
-});
-
-async function startForum() {
-  try {
-    const csrfResponse = await fetch("/api/csrf", { headers: { Accept: "application/json" } });
-    const csrf = await readResponse(csrfResponse);
-    state.csrfToken = csrf.token;
-
-    const previewResponse = await fetch("/api/dev/preview-role", {
-      headers: { Accept: "application/json" },
-      credentials: "same-origin",
-    });
-    if (previewResponse.ok) {
-      const preview = await previewResponse.json();
-      if (!preview.role) {
-        state.previewMode = true;
-        elements.previewPanel.hidden = false;
-        elements.refreshButton.hidden = true;
-        return;
-      }
-      const user = await apiRequest("/api/me");
-      state.previewMode = true;
-      renderRole(user);
-      await loadQuestions();
-      return;
-    }
-
-    const user = await apiRequest("/api/me");
-    state.previewMode = false;
-    renderRole(user);
-    await loadQuestions();
-  } catch {
-    elements.connectionMessage.hidden = false;
-    elements.forumWorkspace.hidden = true;
-    elements.previewPanel.hidden = true;
-    elements.refreshButton.hidden = true;
-  }
-}
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) loadQuestions();
+  if (!document.hidden && state.token) loadQuestions();
 });
 
-window.setInterval(loadQuestions, 5000);
-startForum();
+if (!state.token || !state.user) {
+  showAuthRequired();
+} else {
+  showForumWorkspace();
+  loadQuestions();
+  window.setInterval(loadQuestions, 5000);
+}

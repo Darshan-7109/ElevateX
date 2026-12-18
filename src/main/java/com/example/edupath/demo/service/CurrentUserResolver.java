@@ -24,8 +24,7 @@ public class CurrentUserResolver {
     }
 
     public void assertOwnerOrAdmin(User owner, User requester, String entityLabel) {
-        boolean isAdmin = requester.getRole() != null && "ADMIN".equals(requester.getRole().name());
-        if (!isAdmin && !owner.getId().equals(requester.getId())) {
+        if (!owner.getId().equals(requester.getId())) {
             throw new AccessDeniedException("You can only modify your own " + entityLabel);
         }
     }

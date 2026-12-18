@@ -12,19 +12,17 @@ public class UserProfileDto {
     private String email;
     private Role role;
     private LocalDateTime createdAt;
-    private AlumniProfileDto alumniProfile;
 
     public UserProfileDto() {
     }
 
-    public UserProfileDto(Long userId, String regNo, String name, String email, Role role, LocalDateTime createdAt, AlumniProfileDto alumniProfile) {
+    public UserProfileDto(Long userId, String regNo, String name, String email, Role role, LocalDateTime createdAt) {
         this.userId = userId;
         this.regNo = regNo;
         this.name = name;
         this.email = email;
         this.role = role;
         this.createdAt = createdAt;
-        this.alumniProfile = alumniProfile;
     }
 
     public Long getUserId() {
@@ -73,13 +71,5 @@ public class UserProfileDto {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public AlumniProfileDto getAlumniProfile() {
-        return alumniProfile;
-    }
-
-    public void setAlumniProfile(AlumniProfileDto alumniProfile) {
-        this.alumniProfile = alumniProfile;
     }
 }

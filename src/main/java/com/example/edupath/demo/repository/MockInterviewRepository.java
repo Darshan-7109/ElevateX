@@ -9,5 +9,4 @@ import java.util.List;
 @Repository
 public interface MockInterviewRepository extends JpaRepository<MockInterview, Long> {
     List<MockInterview> findByUser_IdOrderByInterviewDateDescCreatedAtDesc(Long userId);
-    List<MockInterview> findByMentor_IdOrderByCreatedAtDesc(Long mentorId);
 }

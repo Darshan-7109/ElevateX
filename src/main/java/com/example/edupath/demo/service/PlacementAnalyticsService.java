@@ -318,7 +318,7 @@ public class PlacementAnalyticsService {
             rec.setSuggestedPlaybookCategory("Academics");
             attachBestPlaybook(rec, playbooks, "Academics", "Data Structures", "Blueprint");
             rec.setSuggestedQuestionTitle("Best spaced repetition schedule to revise tricky DSA patterns before placements?");
-            rec.setSuggestedQuestionBody("I have " + revisionCount + " problems in my revision queue. How often should seniors recommend revisiting old DSA problems?");
+            rec.setSuggestedQuestionBody("I have " + revisionCount + " problems in my revision queue. How often do fellow students recommend revisiting old DSA problems?");
             alerts.add(rec);
         }
 
@@ -334,12 +334,12 @@ public class PlacementAnalyticsService {
                         rec.setSeverity(lowestRubric.getValue() < 65 ? "HIGH" : "MEDIUM");
                         rec.setTitle("Interview Rubric Gap: " + lowestRubric.getKey());
                         rec.setFinding("Your average mock score in " + lowestRubric.getKey() + " is " + lowestRubric.getValue() + "%, trailing your other interview signals.");
-                        rec.setActionStep("Schedule a Senior/Alumni mock focused specifically on " + lowestRubric.getKey() + " with structured think-aloud narration.");
+                        rec.setActionStep("Schedule a timed peer mock focused specifically on " + lowestRubric.getKey() + " with structured think-aloud narration.");
                         rec.setSuggestedPlaybookCategory("Placement");
                         attachBestPlaybook(rec, playbooks, "Placement", "Interview", "Amazon");
                         rec.setSuggestedQuestionTitle("How can I improve my " + lowestRubric.getKey() + " score during live technical interviews?");
                         rec.setSuggestedQuestionBody("My mock interview rubric shows " + lowestRubric.getKey() + " averaging " + lowestRubric.getValue()
-                                + "%. What specific habits do placed seniors use to score 80%+ in this rubric?");
+                                + "%. What specific habits help students score 80%+ in this rubric?");
                         alerts.add(rec);
                     }
                 });
@@ -362,7 +362,7 @@ public class PlacementAnalyticsService {
                         attachBestPlaybook(rec, playbooks, "Internships", "Placement", "Strategy");
                         rec.setSuggestedQuestionTitle("Tips to cross 80% accuracy in " + weakApt.getLabel() + " online assessments?");
                         rec.setSuggestedQuestionBody("My average accuracy in " + weakApt.getLabel() + " tests is "
-                                + weakApt.getAvgAccuracy() + "%. How did seniors balance speed and accuracy during OA rounds?");
+                                + weakApt.getAvgAccuracy() + "%. How are fellow students balancing speed and accuracy during OA rounds?");
                         alerts.add(rec);
                     }
                 });
@@ -393,7 +393,7 @@ public class PlacementAnalyticsService {
             healthy.setSeverity("GOOD");
             healthy.setTitle("Balanced Placement Momentum");
             healthy.setFinding("All tracked domains exceed baseline readiness thresholds.");
-            healthy.setActionStep("Maintain your streak with Hard DSA problems and alumni full-loop mock interviews.");
+            healthy.setActionStep("Maintain your streak with Hard DSA problems and peer full-loop mock interviews.");
             healthy.setSuggestedPlaybookCategory("Placement");
             attachBestPlaybook(healthy, playbooks, "Placement", "System Design", "Amazon");
             healthy.setSuggestedQuestionTitle("How to transition from general prep to company-specific final rounds?");

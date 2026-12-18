@@ -27,7 +27,8 @@
     goals: [],
     roadmaps: [],
     playbooks: [],
-    questions: [],
+    myQuestions: [],
+    publicQuestions: [],
     profile: null,
     dsaFilter: { topic: "", difficulty: "", status: "", needsRevision: false, search: "" },
     mentorshipFilter: "ALL"
@@ -161,6 +162,12 @@
   // ─── Data Loaders ───
   async function refreshDashboard() {
     state.dashboard = await api("/api/v1/analytics/dashboard");
+    try {
+      const pub = await api("/api/v1/questions/public");
+      state.publicQuestions = Array.isArray(pub) ? pub : [];
+      const qaBadge = document.getElementById("nav-qa-badge");
+      if (qaBadge) qaBadge.textContent = state.publicQuestions.length;
+    } catch (_) {}
     updateChrome();
   }
 
@@ -197,7 +204,8 @@
           await loadAndRenderGoalsView();
           break;
         case "mentorship":
-          await loadAndRenderMentorshipView();
+        case "community":
+          await loadAndRenderCommunityView();
           break;
         case "profile":
           await loadAndRenderProfileView();
@@ -312,7 +320,7 @@
           <div class="card__header">
             <div>
               <h2 class="card__title">Closed-Loop Weak-Area Diagnostic Advisor</h2>
-              <p class="card__sub">Connects your live performance bottlenecks directly to Senior Playbooks &amp; Q&amp;A Mentors</p>
+              <p class="card__sub">Connects your live performance bottlenecks directly to Peer Study Guides &amp; Public Student Q&amp;A</p>
             </div>
           </div>
           <div class="diag-list" id="diag-list">
@@ -326,7 +334,7 @@
                 <p class="diag-item__action"><strong>Next Step:</strong> ${esc(rec.actionStep)}</p>
                 <div class="action-row">
                   ${rec.matchedPlaybookId ? `<button type="button" class="btn btn-soft btn-sm" data-read-pb="${rec.matchedPlaybookId}">📘 Read: ${esc(rec.matchedPlaybookTitle)}</button>` : ""}
-                  <button type="button" class="btn btn-primary btn-sm" data-ask-diag="${idx}">💬 Ask Senior Mentor</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-ask-diag="${idx}">💬 Ask Students Publicly</button>
                 </div>
               </div>
             `).join("")}
@@ -728,7 +736,7 @@
           <div class="card__header">
             <div>
               <h2 class="card__title">Score Progression Trajectory</h2>
-              <p class="card__sub">Gold nodes denote verified evaluations from Senior/Alumni mentors</p>
+              <p class="card__sub">Gold nodes denote Peer Student mock evaluations</p>
             </div>
             <span class="tag tag--blue">Avg: ${d.avgMockScore}%</span>
           </div>
@@ -756,7 +764,7 @@
                   <div style="font-size:0.79rem;color:var(--muted);">${esc(m.companyTarget)} · ${esc(m.roundType)} · ${esc(m.interviewDate)} · Interviewer: ${esc(m.interviewerName)}</div>
                 </div>
                 <div class="action-row">
-                  ${m.verifiedByMentor ? `<span class="tag tag--green">✓ Mentor Verified</span>` : ""}
+                  ${m.verifiedByMentor ? `<span class="tag tag--green">🤝 Peer Mock</span>` : ""}
                   <span class="tag ${m.overallScore >= 80 ? 'tag--green' : (m.overallScore >= 70 ? 'tag--blue' : 'tag--amber')}">${m.overallScore}% (${esc(m.outcome)})</span>
                   <button type="button" class="btn btn-danger-ghost btn-sm" data-del-mock="${m.id}">Delete</button>
                 </div>
@@ -995,88 +1003,179 @@
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // 7. SENIOR MENTORSHIP & Q&A LOOP VIEW
+  // 7. PUBLIC STUDENT Q&A & STUDY GUIDES VIEW
   // ═══════════════════════════════════════════════════════════════
-  async function loadAndRenderMentorshipView() {
-    const [playbooks, questions] = await Promise.all([api("/api/v1/playbooks"), api("/api/junior/questions")]);
-    state.playbooks = playbooks;
-    state.questions = Array.isArray(questions) ? questions : [];
+  async function loadAndRenderCommunityView() {
+    const [mine, openPublic, playbooks] = await Promise.all([
+      api("/api/v1/questions/mine"),
+      api("/api/v1/questions/public"),
+      api("/api/v1/playbooks")
+    ]);
+    state.myQuestions = Array.isArray(mine) ? mine : [];
+    state.publicQuestions = Array.isArray(openPublic) ? openPublic : [];
+    state.playbooks = Array.isArray(playbooks) ? playbooks : [];
+
+    const qaBadge = document.getElementById("nav-qa-badge");
+    if (qaBadge) qaBadge.textContent = state.publicQuestions.length;
 
     const filteredPb = state.mentorshipFilter === "ALL"
-      ? playbooks
-      : playbooks.filter((p) => (p.category || "").toLowerCase() === state.mentorshipFilter.toLowerCase());
+      ? state.playbooks
+      : state.playbooks.filter((p) => (p.category || "").toLowerCase() === state.mentorshipFilter.toLowerCase());
 
     mainContent.innerHTML = `
       <div class="view-top">
         <div>
-          <h1 class="view-heading">Senior Playbooks &amp; Verified Q&amp;A Mentorship</h1>
-          <p class="view-subtitle">Learn from placed seniors &amp; alumni and ask targeted questions based on your analytics gaps.</p>
+          <h1 class="view-heading">Public Student Q&amp;A &amp; Study Guides</h1>
+          <p class="view-subtitle">Send questions publicly. Once any fellow student answers a question, it disappears for all others and delivers directly to the asking student.</p>
         </div>
-        <button type="button" class="btn btn-primary" id="btn-ask-senior">+ Ask Senior Mentor</button>
+        <div class="action-row">
+          <a href="/forum.html" class="btn btn-ghost">Full Q&amp;A Page ↗</a>
+          <button type="button" class="btn btn-soft" id="btn-refresh-qa">↻ Refresh</button>
+          <button type="button" class="btn btn-primary" id="btn-ask-public">+ Send Public Question</button>
+        </div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2" style="margin-bottom:1.25rem;">
         <article class="card">
           <div class="card__header">
-            <h2 class="card__title">Senior &amp; Alumni Playbooks</h2>
-            <select id="pb-cat-filter" style="padding:0.38rem 0.6rem;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;">
-              <option value="ALL" ${state.mentorshipFilter === "ALL" ? "selected" : ""}>All Topics</option>
-              <option value="Placement" ${state.mentorshipFilter === "Placement" ? "selected" : ""}>Placement</option>
-              <option value="Internships" ${state.mentorshipFilter === "Internships" ? "selected" : ""}>Internships</option>
-              <option value="Academics" ${state.mentorshipFilter === "Academics" ? "selected" : ""}>Academics</option>
-            </select>
+            <div>
+              <h2 class="card__title">My Sent Questions &amp; Replies (${state.myQuestions.length})</h2>
+              <p class="card__sub">Replies from fellow students arrive here exclusively for you</p>
+            </div>
           </div>
           <div style="display:grid;gap:0.85rem;">
-            ${filteredPb.map((p) => `
-              <article style="border:1px solid var(--border);border-radius:10px;padding:0.9rem;background:var(--bg);">
+            ${state.myQuestions.length === 0
+              ? `<p class="card__sub">You haven't sent any public questions yet. Click "+ Send Public Question" to ask fellow students.</p>`
+              : state.myQuestions.map((q) => {
+                  const ans = (q.answers && q.answers[0]) || null;
+                  const answered = q.status === "ANSWERED" && ans;
+                  return `
+                    <article style="border:1px solid var(--border);border-radius:10px;padding:0.9rem;background:var(--bg);">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+                        <span class="tag tag--slate">${esc(q.category)}</span>
+                        <div class="action-row">
+                          <span class="tag ${answered ? 'tag--green' : 'tag--amber'}">${answered ? '✓ Reply Delivered' : '🌐 Public · Waiting for Reply'}</span>
+                          ${!answered ? `<button type="button" class="btn btn-danger-ghost btn-sm" data-del-q="${q.questionId}">Delete</button>` : ""}
+                        </div>
+                      </div>
+                      <h3 style="font-size:0.94rem;font-weight:700;margin-bottom:0.25rem;">${esc(q.title)}</h3>
+                      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.55rem;">${esc(q.questionBody)}</p>
+                      ${answered ? `
+                        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:3px solid #16a34a;padding:0.7rem 0.85rem;border-radius:6px;font-size:0.83rem;">
+                          <div style="font-weight:700;color:#15803d;margin-bottom:0.2rem;">
+                            Reply from ${esc(ans.authorName)} (${esc(ans.authorRegNo || "Student")})
+                          </div>
+                          <div>${esc(ans.answerBody)}</div>
+                        </div>
+                      ` : `<div style="font-size:0.75rem;color:var(--muted);">Visible publicly to other students until someone replies.</div>`}
+                    </article>
+                  `;
+                }).join("")}
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">Public Questions from Students (${state.publicQuestions.length} Open)</h2>
+              <p class="card__sub">Answer any question below — the first reply closes it for all other students</p>
+            </div>
+          </div>
+          <div style="display:grid;gap:0.85rem;">
+            ${state.publicQuestions.length === 0
+              ? `<p class="card__sub">All caught up! No open public questions from other students right now.</p>`
+              : state.publicQuestions.map((q) => `
+                <article style="border:1px solid var(--border);border-radius:10px;padding:0.9rem;background:var(--bg);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+                    <span class="tag tag--blue">${esc(q.category)}</span>
+                    <span style="font-size:0.76rem;color:var(--muted);">Asked by <strong>${esc(q.authorName)}</strong> (${esc(q.authorRegNo || "Student")})</span>
+                  </div>
+                  <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.25rem;">${esc(q.title)}</h3>
+                  <p style="font-size:0.83rem;color:var(--text-secondary);margin-bottom:0.75rem;">${esc(q.questionBody)}</p>
+                  <form class="peer-reply-form" data-q-id="${q.questionId}" data-q-author="${esc(q.authorName)}" novalidate>
+                    <label for="reply-${q.questionId}" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:0.3rem;">Your Reply to ${esc(q.authorName)}:</label>
+                    <textarea id="reply-${q.questionId}" name="answerBody" rows="2" maxlength="10000" required placeholder="Write a helpful reply..." style="width:100%;border:1px solid var(--border);border-radius:6px;padding:0.55rem;font-size:0.84rem;margin-bottom:0.5rem;"></textarea>
+                    <div style="display:flex;justify-content:flex-end;">
+                      <button type="submit" class="btn btn-primary btn-sm">Send Reply to ${esc(q.authorName)} →</button>
+                    </div>
+                  </form>
+                </article>
+              `).join("")}
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card__header">
+          <h2 class="card__title">Student Study Guides &amp; Playbooks</h2>
+          <select id="pb-cat-filter" aria-label="Filter study guides by category" style="padding:0.38rem 0.6rem;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;">
+            <option value="ALL" ${state.mentorshipFilter === "ALL" ? "selected" : ""}>All Topics</option>
+            <option value="Placement" ${state.mentorshipFilter === "Placement" ? "selected" : ""}>Placement</option>
+            <option value="Internships" ${state.mentorshipFilter === "Internships" ? "selected" : ""}>Internships</option>
+            <option value="Academics" ${state.mentorshipFilter === "Academics" ? "selected" : ""}>Academics</option>
+          </select>
+        </div>
+        <div class="grid-3">
+          ${filteredPb.map((p) => `
+            <article style="border:1px solid var(--border);border-radius:10px;padding:0.9rem;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
                   <span class="tag tag--blue">${esc(p.category)}</span>
-                  <span style="font-size:0.77rem;color:var(--muted);">${esc(p.authorName)} (${esc(p.authorRole)})</span>
+                  <span style="font-size:0.77rem;color:var(--muted);">By ${esc(p.authorName)}</span>
                 </div>
-                <h3 style="font-size:0.96rem;font-weight:700;margin-bottom:0.3rem;">${esc(p.title)}</h3>
-                <p style="font-size:0.83rem;color:var(--text-secondary);margin-bottom:0.6rem;">${esc((p.markdownContent || "").slice(0, 175))}...</p>
-                <button type="button" class="btn btn-soft btn-sm" data-read-pb="${p.postId}">Read Full Playbook →</button>
-              </article>
-            `).join("")}
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card__header">
-            <h2 class="card__title">Mentorship Q&amp;A Thread (${state.questions.length})</h2>
-            <a href="/forum.html" class="btn btn-ghost btn-sm">Full Forum ↗</a>
-          </div>
-          <div style="display:grid;gap:0.85rem;">
-            ${state.questions.map((q) => {
-              const ans = q.acceptedAnswer || (q.answers && q.answers[0]) || null;
-              return `
-                <article style="border:1px solid var(--border);border-radius:10px;padding:0.9rem;background:var(--bg);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
-                    <span class="tag tag--slate">${esc(q.category)}</span>
-                    <span class="tag ${ans ? 'tag--green' : 'tag--amber'}">${ans ? '✓ Verified Answer' : '⏳ Awaiting Senior'}</span>
-                  </div>
-                  <h3 style="font-size:0.94rem;font-weight:700;margin-bottom:0.25rem;">${esc(q.title)}</h3>
-                  <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.5rem;">${esc(q.questionBody)}</p>
-                  ${ans ? `
-                    <div style="background:#f0fdf4;border-left:3px solid #16a34a;padding:0.65rem 0.8rem;border-radius:6px;font-size:0.82rem;">
-                      <strong style="color:#15803d;">${esc(ans.authorName)}:</strong> ${esc(ans.answerBody)}
-                    </div>
-                  ` : ""}
-                </article>
-              `;
-            }).join("")}
-          </div>
-        </article>
-      </div>
+                <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.3rem;">${esc(p.title)}</h3>
+                <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.6rem;">${esc((p.markdownContent || "").slice(0, 145))}...</p>
+              </div>
+              <button type="button" class="btn btn-soft btn-sm" data-read-pb="${p.postId}">Read Study Guide →</button>
+            </article>
+          `).join("")}
+        </div>
+      </article>
     `;
 
-    document.getElementById("btn-ask-senior").addEventListener("click", () => openQuestionDialog());
+    document.getElementById("btn-ask-public").addEventListener("click", () => openQuestionDialog());
+    document.getElementById("btn-refresh-qa").addEventListener("click", () => loadAndRenderCommunityView());
     document.getElementById("pb-cat-filter").addEventListener("change", (e) => {
       state.mentorshipFilter = e.target.value;
-      loadAndRenderMentorshipView();
+      loadAndRenderCommunityView();
     });
     document.querySelectorAll("[data-read-pb]").forEach((b) => {
       b.addEventListener("click", () => openPlaybookModal(b.getAttribute("data-read-pb")));
+    });
+    document.querySelectorAll("[data-del-q]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await api(`/api/v1/questions/${b.getAttribute("data-del-q")}`, { method: "DELETE" });
+        showToast("Question removed.");
+        loadAndRenderCommunityView();
+      });
+    });
+
+    document.querySelectorAll(".peer-reply-form").forEach((replyForm) => {
+      replyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const qId = replyForm.getAttribute("data-q-id");
+        const asker = replyForm.getAttribute("data-q-author") || "student";
+        const textarea = replyForm.elements.answerBody;
+        const answerBody = textarea.value.trim();
+        if (!answerBody) {
+          textarea.focus();
+          return;
+        }
+        const btn = replyForm.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = "Sending…";
+        try {
+          await api(`/api/v1/questions/${qId}/answers`, {
+            method: "POST",
+            body: JSON.stringify({ answerBody })
+          });
+          showToast(`Reply delivered to ${asker}! Question removed from all other students.`);
+          await loadAndRenderCommunityView();
+        } catch (err) {
+          showToast(err.message);
+          await loadAndRenderCommunityView();
+        }
+      });
     });
   }
 
@@ -1392,14 +1491,17 @@
 
     document.getElementById("form-ask-dialog").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = document.getElementById("dlg-q-input-title").value.trim();
+      const titleInput = document.getElementById("dlg-q-input-title");
+      const bodyInput = document.getElementById("dlg-q-body");
+      const title = titleInput.value.trim();
       const category = document.getElementById("dlg-q-cat").value;
-      const questionBody = document.getElementById("dlg-q-body").value.trim();
-      if (!title || !questionBody) return;
-      await api("/api/junior/questions", { method: "POST", body: JSON.stringify({ title, category, questionBody }) });
+      const questionBody = bodyInput.value.trim();
+      if (!title) { titleInput.focus(); return; }
+      if (!questionBody) { bodyInput.focus(); return; }
+      await api("/api/v1/questions", { method: "POST", body: JSON.stringify({ title, category, questionBody }) });
       document.getElementById("dlg-question").close();
-      showToast("Question dispatched to Senior Mentors!");
-      switchView("mentorship");
+      showToast("Question sent publicly to all students!");
+      switchView("community");
     });
   }
 

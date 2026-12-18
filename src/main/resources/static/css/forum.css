@@ -300,7 +300,7 @@ p {
 }
 
 .question-card-heading h3,
-.senior-question-title {
+.peer-question-title {
   margin: 0;
   font-size: 0.93rem;
   font-weight: 700;
@@ -391,16 +391,7 @@ p {
   font-size: 0.72rem;
 }
 
-.senior-column {
-  max-width: 850px;
-  margin: 0 auto;
-}
-
-.senior-column > .section-description {
-  margin-bottom: 16px;
-}
-
-.senior-question-title {
+.peer-question-title {
   margin-top: 11px;
 }
 

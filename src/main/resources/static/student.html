@@ -15,11 +15,7 @@
         return;
       }
       try {
-        const user = JSON.parse(userStr);
-        const role = (user.role || "").toUpperCase();
-        if (role === "SENIOR" || role === "ALUMNI") {
-          window.location.href = "/senior.html";
-        }
+        JSON.parse(userStr);
       } catch (_) {
         window.location.href = "/login.html";
       }
@@ -39,7 +35,7 @@
         </span>
         <div>
           <div class="header__name">ElevateX</div>
-          <div class="header__subtitle">Placement Prep OS</div>
+          <div class="header__subtitle">Student Placement OS</div>
         </div>
       </a>
     </div>
@@ -50,6 +46,7 @@
         <span class="avatar avatar--sm" id="user-avatar-initials" aria-hidden="true">ST</span>
         <span class="header__user-name" id="user-display-name">Student</span>
       </button>
+      <a href="/login.html" class="btn btn-soft btn-sm" id="btn-switch-student">Switch Student</a>
       <button type="button" class="btn btn-ghost btn-sm" id="btn-signout">Sign Out</button>
     </div>
   </header>
@@ -67,9 +64,9 @@
           <li><button class="sidebar__item" data-view="goals" type="button"><span>🎯</span><span>Goals &amp; Career DAG</span></button></li>
         </ul>
 
-        <div class="sidebar__section-label" style="margin-top:0.75rem;">Mentorship Loop</div>
+        <div class="sidebar__section-label" style="margin-top:0.75rem;">Student Community</div>
         <ul class="sidebar__list">
-          <li><button class="sidebar__item" data-view="mentorship" type="button"><span>🤝</span><span>Senior Guidance &amp; Q&amp;A</span></button></li>
+          <li><button class="sidebar__item" data-view="community" type="button"><span>💬</span><span>Public Q&amp;A &amp; Guides</span><span class="sidebar__badge" id="nav-qa-badge">0</span></button></li>
           <li><button class="sidebar__item" data-view="profile" type="button"><span>👤</span><span>Placement Profile</span></button></li>
         </ul>
       </div>
@@ -85,7 +82,7 @@
     </nav>
 
     <main class="content" id="main-content" role="main" aria-live="polite">
-      <div class="card"><p class="card__sub">Loading your placement workspace...</p></div>
+      <div class="card"><p class="card__sub">Loading your student workspace...</p></div>
     </main>
   </div>
 
@@ -165,7 +162,7 @@
         </div>
         <div class="field">
           <label for="dsa-url">Problem Link (optional)</label>
-          <input type="url" id="dsa-url" placeholder="https://leetcode.com/problems/..." autocorrect="off" autocapitalize="none">
+          <input type="url" id="dsa-url" placeholder="https://leetcode.com/problems/..." autocorrect="off" autocapitalize="none" spellcheck="false">
         </div>
         <div class="field">
           <label for="dsa-notes">Pattern &amp; Complexity Takeaway</label>
@@ -228,11 +225,11 @@
         <div class="form-row-2">
           <div class="field">
             <label for="proj-github">GitHub Repo URL</label>
-            <input type="url" id="proj-github" placeholder="https://github.com/..." autocorrect="off" autocapitalize="none">
+            <input type="url" id="proj-github" placeholder="https://github.com/..." autocorrect="off" autocapitalize="none" spellcheck="false">
           </div>
           <div class="field">
             <label for="proj-live">Live Demo URL</label>
-            <input type="url" id="proj-live" placeholder="https://..." autocorrect="off" autocapitalize="none">
+            <input type="url" id="proj-live" placeholder="https://..." autocorrect="off" autocapitalize="none" spellcheck="false">
           </div>
         </div>
         <div class="field">
@@ -338,15 +335,15 @@
         <div class="form-row-2">
           <div class="field">
             <label for="mock-interviewer">Interviewer</label>
-            <input id="mock-interviewer" value="Peer Mock" placeholder="Name or Self Timed">
+            <input id="mock-interviewer" value="Peer Student Mock" placeholder="Name or Self Timed">
           </div>
           <div class="field">
             <label for="mock-type">Format</label>
             <select id="mock-type">
-              <option value="PEER">Peer Mock</option>
+              <option value="PEER">Peer Student Mock</option>
               <option value="SELF_TIMED">Self Timed</option>
               <option value="AI_MOCK">AI Mock</option>
-              <option value="SENIOR_MENTOR">Senior Mentor</option>
+              <option value="CAMPUS_MOCK">Campus Placement Mock</option>
             </select>
           </div>
         </div>
@@ -480,30 +477,33 @@
     </div>
   </dialog>
 
-  <!-- 7. Read Senior Playbook Modal -->
+  <!-- 7. Read Student Guide Modal -->
   <dialog id="dlg-playbook" closedby="any" aria-labelledby="dlg-pb-title">
     <div class="dialog-head">
-      <h1 id="dlg-pb-title">Senior Playbook</h1>
+      <h1 id="dlg-pb-title">Student Study Guide</h1>
       <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="dlg-playbook" aria-label="Close dialog">✕</button>
     </div>
     <div class="dialog-body" id="dlg-pb-body"></div>
   </dialog>
 
-  <!-- 8. Ask Senior Mentor (Closed-Loop from Weak Area!) -->
+  <!-- 8. Send Question Publicly to Students -->
   <dialog id="dlg-question" closedby="any" aria-labelledby="dlg-q-title">
     <div class="dialog-head">
-      <h1 id="dlg-q-title">Ask Senior / Alumni Mentor</h1>
+      <h1 id="dlg-q-title">Send Public Student Question</h1>
       <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="dlg-question" aria-label="Close dialog">✕</button>
     </div>
     <div class="dialog-body">
+      <p style="font-size:0.82rem;color:var(--muted);background:#eff6ff;border:1px solid #bfdbfe;padding:0.65rem 0.8rem;border-radius:8px;margin-bottom:0.9rem;">
+        Your question is broadcast publicly to fellow students. As soon as <strong>any one student</strong> answers it, the question disappears from all other students and the reply arrives directly in your inbox.
+      </p>
       <form id="form-ask-dialog" novalidate>
         <div class="field">
           <label for="dlg-q-input-title">Question Title *</label>
-          <input id="dlg-q-input-title" required maxlength="200" autofocus>
+          <input id="dlg-q-input-title" name="title" required maxlength="200" autofocus placeholder="e.g. How should I revise Graph algorithms before OA rounds?">
         </div>
         <div class="field">
-          <label for="dlg-q-cat">Category</label>
-          <select id="dlg-q-cat">
+          <label for="dlg-q-cat">Topic</label>
+          <select id="dlg-q-cat" name="category">
             <option value="Placement">Placement</option>
             <option value="Internships">Internships</option>
             <option value="Academics">Academics</option>
@@ -511,12 +511,12 @@
           </select>
         </div>
         <div class="field">
-          <label for="dlg-q-body">Context &amp; Metrics *</label>
-          <textarea id="dlg-q-body" rows="4" required></textarea>
+          <label for="dlg-q-body">Question Details &amp; Context *</label>
+          <textarea id="dlg-q-body" name="questionBody" rows="4" required placeholder="Share what you've tried or where you need help..."></textarea>
         </div>
         <div class="dialog-foot">
           <button type="button" class="btn btn-ghost" data-close-dialog="dlg-question">Cancel</button>
-          <button type="submit" class="btn btn-primary">Send to Senior Mentor Queue →</button>
+          <button type="submit" class="btn btn-primary">Send Question Publicly →</button>
         </div>
       </form>
     </div>
